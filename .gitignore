@@ -1,0 +1,25 @@
+# Build output and local verification
+/dist/
+/.tmp/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Local brainstorming / design sessions
+.superpowers/
+.screenshots/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Agent rule runtime locks
+**/.oar-lock/
