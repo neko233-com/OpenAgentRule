@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "oar-continuous-dev-check.log",
+      "sha256": "37d6437b9da532a74c3fa887faf6304c1ba26a1a761e79fe12a1d11b49cd7f14",
+      "description": "Full repository quality gate: go test, go vet, oar sync --check, oar validate --all, oar graph --strict, oar doctor.",
+      "added_at": "2026-12-07T14:49:23.569188Z"
+    }
+  ]
+}

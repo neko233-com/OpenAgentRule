@@ -1,0 +1,32 @@
+﻿== go test ==
+?   	github.com/neko233-com/OpenAgentRule/cmd/oar	[no test files]
+ok  	github.com/neko233-com/OpenAgentRule/internal/change	4.938s
+ok  	github.com/neko233-com/OpenAgentRule/internal/cli	2.688s
+ok  	github.com/neko233-com/OpenAgentRule/internal/config	0.778s
+ok  	github.com/neko233-com/OpenAgentRule/internal/domain	0.825s
+?   	github.com/neko233-com/OpenAgentRule/internal/fsutil	[no test files]
+ok  	github.com/neko233-com/OpenAgentRule/internal/spec	0.590s
+ok  	github.com/neko233-com/OpenAgentRule/internal/sync	0.762s
+?   	github.com/neko233-com/OpenAgentRule/internal/templates	[no test files]
+exit=0
+== go vet ==
+exit=0
+== oar sync --check ==
+Agent entry points are up to date
+exit=0
+== oar validate --all ==
+All 0 active change(s) are valid
+exit=0
+== oar graph --strict ==
+No active changes.
+exit=0
+== oar doctor ==
+Project: C:\Users\14170\Desktop\Code\neko233-Projects\OpenAgentRule\agent-rule
+Domain: software
+Agent entry files: up to date (10 targets)
+Pending history: none
+Interrupted archives: none
+Dependency problems: none
+Scope conflicts: none
+Doctor: OK
+exit=0

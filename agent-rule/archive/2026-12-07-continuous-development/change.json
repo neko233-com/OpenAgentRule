@@ -1,0 +1,11 @@
+{
+  "id": "continuous-development",
+  "capability": "development-process",
+  "profile": "software",
+  "visual": false,
+  "stream": "governance",
+  "scope": [
+    "agent-rule/**"
+  ],
+  "created_at": "2026-12-07T14:48:56.9608507Z"
+}
