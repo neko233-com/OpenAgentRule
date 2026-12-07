@@ -18,19 +18,14 @@ Services, libraries, APIs, data pipelines, and infrastructure.
 
 ## Continuous development protocol
 
-This repository is developed with OAR on itself. Every change, including documentation, CI, and release work, follows the same loop.
+This repository is developed with OAR on itself. Optimize for speed: modern agents do not need duplicated planning documents for routine work.
 
-1. Create a change before editing: `oar propose <id> --capability <name> --stream <stream> --scope "<paths>"`. Complete `proposal.md`, `design.md`, `tasks.md`, and the capability delta.
-2. Declare `--depends-on` when ordering matters, and run `oar graph --strict` before parallel work.
-3. Record actual verification commands and results. The required gate is:
-   - `go test ./...`
-   - `go vet ./...`
-   - `oar sync --check`
-   - `oar validate --all`
-   - `oar graph --strict`
-   - `oar doctor`
-4. Mark tasks with `oar complete`, validate the change, then archive it. Do not archive while a dependency is active.
-5. Releases are changes too: archive the release change, tag the commit, and verify every asset, checksum, and installer against the published release.
+1. Default to `oar start <id> --capability <name> --scope "<paths>"`. Write tasks and only the requirement delta that changes. Add `--full` (proposal/design) only for cross-module, risky, or genuinely ambiguous work.
+2. Requirement names are merge keys. A short bare requirement is enough; scenarios and MUST/SHALL are review aids, not a paperwork gate.
+3. Declare `--depends-on` and run `oar graph --strict` only when work is parallel or ordering matters. Leases/`oar claim` are optional for shared-tree parallel agents, not mandatory for solo work.
+4. After real verification, run `oar done <id>` to validate, complete remaining tasks, and archive in one step. Do not claim checks that did not run.
+5. Required gate before handoff: `go test ./...`, `go vet ./...`, `oar sync --check`, `oar validate --all`, `oar graph --strict`, `oar doctor`.
+6. Releases remain changes: archive the release change, tag the commit, and verify assets/checksums/installers.
 
 ## Verification
 

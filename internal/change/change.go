@@ -27,6 +27,7 @@ type Metadata struct {
 	Capability string    `json:"capability"`
 	Profile    string    `json:"profile"`
 	Visual     bool      `json:"visual"`
+	Full       bool      `json:"full,omitempty"`
 	Stream     string    `json:"stream,omitempty"`
 	DependsOn  []string  `json:"depends_on,omitempty"`
 	Scope      []string  `json:"scope,omitempty"`
@@ -39,6 +40,7 @@ type Options struct {
 	Capability string
 	Profile    string
 	Visual     bool
+	Full       bool
 	Stream     string
 	DependsOn  []string
 	Scope      []string
@@ -115,13 +117,15 @@ func CreateWithOptions(project *config.Project, id string, opts Options) error {
 	}
 	info := templates.ChangeInfo{
 		ID: id, Capability: opts.Capability, Profile: profile, Stream: stream,
-		Visual: opts.Visual, DependsOn: depends, Scope: scope, Pack: pack,
+		Visual: opts.Visual, Full: opts.Full, DependsOn: depends, Scope: scope, Pack: pack,
 	}
-	if err := fsutil.WriteFile(filepath.Join(dir, "proposal.md"), templates.Proposal(info)); err != nil {
-		return err
-	}
-	if err := fsutil.WriteFile(filepath.Join(dir, "design.md"), templates.Design(info)); err != nil {
-		return err
+	if opts.Full {
+		if err := fsutil.WriteFile(filepath.Join(dir, "proposal.md"), templates.Proposal(info)); err != nil {
+			return err
+		}
+		if err := fsutil.WriteFile(filepath.Join(dir, "design.md"), templates.Design(info)); err != nil {
+			return err
+		}
 	}
 	if err := fsutil.WriteFile(filepath.Join(dir, "tasks.md"), templates.Tasks(info)); err != nil {
 		return err
@@ -130,7 +134,7 @@ func CreateWithOptions(project *config.Project, id string, opts Options) error {
 		return err
 	}
 	meta := Metadata{
-		ID: id, Capability: opts.Capability, Profile: profile, Visual: opts.Visual,
+		ID: id, Capability: opts.Capability, Profile: profile, Visual: opts.Visual, Full: opts.Full,
 		Stream: stream, DependsOn: depends, Scope: scope, CreatedAt: time.Now().UTC(),
 	}
 	if err := writeJSON(filepath.Join(dir, "change.json"), meta); err != nil {
@@ -278,7 +282,12 @@ func Validate(project *config.Project, id string) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{"proposal.md", "design.md", "tasks.md"} {
+	full := meta.Full || (fsutil.FileExists(filepath.Join(dir, "proposal.md")) && fsutil.FileExists(filepath.Join(dir, "design.md")))
+	required := []string{"tasks.md"}
+	if full {
+		required = append(required, "proposal.md", "design.md")
+	}
+	for _, name := range required {
 		if !fsutil.FileExists(filepath.Join(dir, name)) {
 			return fmt.Errorf("missing required file %s", name)
 		}

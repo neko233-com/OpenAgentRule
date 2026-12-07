@@ -169,14 +169,14 @@
     <div class="container">
       <div class="section-heading split reveal">
         <div><span class="section-index">02 / SPEC LOOP</span><h2 data-en="From why to archived truth.">从为什么，<br>到可追溯的规范。</h2></div>
-        <p data-en="Proposal, design, tasks and requirement deltas stay together. The graph exposes workstreams and scope conflicts; validation catches missing scenarios, dependencies and evidence; archive merges named requirements and records what happened.">提案、设计、任务与需求增量放在同一个变更里。变更图暴露工作流与边界冲突；校验拦截缺失场景、依赖和证据；归档合并命名需求并留下历史。</p>
+        <p data-en="Tasks and named requirement deltas stay together; proposal/design are opt-in for complex work. The graph exposes workstreams and scope conflicts; validation catches structural, dependency and evidence problems; one done command merges and archives.">任务与具名需求增量放在一起；复杂工作才可选提案/设计。变更图暴露工作流与边界冲突；校验拦截结构、依赖和证据问题；一条 done 命令完成合并与归档。</p>
       </div>
       <div class="command-deck reveal">
         <div class="command-tabs" role="tablist" aria-label="Workflow commands">
-          <button class="command-tab" role="tab" id="tab-propose" aria-selected="true" aria-controls="command-output" data-command="propose"><span class="step">01</span><span><strong>propose</strong><small data-en="Create a bounded change">创建有边界的变更</small></span></button>
+          <button class="command-tab" role="tab" id="tab-propose" aria-selected="true" aria-controls="command-output" data-command="propose"><span class="step">01</span><span><strong>start</strong><small data-en="Create a lightweight change">快速创建轻量变更</small></span></button>
           <button class="command-tab" role="tab" id="tab-graph" aria-selected="false" aria-controls="command-output" data-command="graph"><span class="step">02</span><span><strong>graph</strong><small data-en="Find blockers and scope conflicts">发现阻塞与边界冲突</small></span></button>
           <button class="command-tab" role="tab" id="tab-validate" aria-selected="false" aria-controls="command-output" data-command="validate"><span class="step">03</span><span><strong>validate</strong><small data-en="Check dependencies and evidence">检查依赖与证据</small></span></button>
-          <button class="command-tab" role="tab" id="tab-archive" aria-selected="false" aria-controls="command-output" data-command="archive"><span class="step">04</span><span><strong>archive</strong><small data-en="Merge specs and keep history">合并规范并保存历史</small></span></button>
+          <button class="command-tab" role="tab" id="tab-archive" aria-selected="false" aria-controls="command-output" data-command="archive"><span class="step">04</span><span><strong>done</strong><small data-en="Validate, complete and archive">校验、完成并归档</small></span></button>
         </div>
         <div class="command-panel" role="tabpanel" aria-labelledby="tab-propose" id="command-panel">
           <div class="command-panel-head"><span id="command-label">TERMINAL / PROPOSE</span><button class="copy-button" style="border-color:#34405a;background:#ffffff08" type="button" data-copy-target="command-output" aria-label="Copy command" data-en-aria="Copy command"><svg viewBox="0 0 20 20" fill="none"><rect x="6.5" y="6.5" width="9" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M13 6.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1.5" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
@@ -196,7 +196,7 @@
         <p data-en="Assign stable task IDs, claim a lease, and generate only the context for that change and task. Team and loop protocols give agents a clear handoff and verify-fix rhythm.">为任务设置稳定 ID，通过有期限的租约认领，只加载当前变更与任务所需上下文。Team / Loop 模板提供明确分工和验证—修复节奏。</p>
         <ul class="check-list">
           <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span><strong data-en="Atomic claims">原子认领</strong><br><span data-en="Concurrent claims have one winner; expired leases can be taken over.">并发认领只有一个成功者；过期租约可被接管。</span></span></li>
-          <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span><strong data-en="Scoped context">作用域上下文</strong><br><span data-en="Proposal, design, delta, global and project rules in one output.">一次获取提案、设计、需求增量、全局与项目规则。</span></span></li>
+          <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span><strong data-en="Scoped context">作用域上下文</strong><br><span data-en="Requirement delta, tasks, optional design, global and project rules in one output.">一次获取需求增量、任务、可选设计、全局与项目规则。</span></span></li>
           <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span><strong data-en="Honest boundaries">明确边界</strong><br><span data-en="No model calls, hidden daemon or fake task execution—just local coordination.">不调用模型、没有隐藏守护进程，也不伪造任务执行；只做本地协作。</span></span></li>
         </ul>
       </div>

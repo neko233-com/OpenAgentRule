@@ -133,14 +133,14 @@
   // Interactive command deck
   const commands = {
     propose: {
-      cmd: 'oar propose hit-feedback --capability combat --stream combat --depends-on core-spec --scope "src/combat/feedback/**" --visual',
+      cmd: 'oar start hit-feedback --capability combat --stream combat --depends-on core-spec --scope "src/combat/feedback/**"',
       output: {
-        zh: ['Created agent-rule/变更/hit-feedback', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', '下一步：完成需求与任务，再运行 graph / validate'],
-        en: ['Created agent-rule/changes/hit-feedback', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', 'Next: refine requirements, then run graph / validate']
+        zh: ['Created agent-rule/变更/hit-feedback', '  tasks.md · specs/combat/spec.md', '  change.json · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', '下一步：实现并运行检查，然后执行 oar done'],
+        en: ['Created agent-rule/changes/hit-feedback', '  tasks.md · specs/combat/spec.md', '  change.json · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', 'Next: implement and verify, then run oar done']
       },
       description: {
-        zh: '生成提案、设计、任务、能力增量与 change.json，并写入工作流、依赖和文件边界。模板本身不等于已经澄清的需求。',
-        en: 'Scaffold proposal, design, tasks, capability delta and change.json with stream, dependency and scope metadata. Templates are not clarified requirements.'
+        zh: '默认只生成任务与规范增量，不再强制提案/设计。复杂跨模块或高风险工作可加 --full；并行边界参数保持可选。',
+        en: 'Creates only tasks and a spec delta by default; add --full for complex or high-risk work. Stream, dependency and scope metadata stay available for parallel work.'
       }
     },
     graph: {
@@ -161,19 +161,19 @@
         en: ['✓ proposal / design / tasks', '✓ 7 tasks complete', '✓ combat: 2 requirements, 3 scenarios', '✓ dependency core-spec archived', '✓ screenshot ev-001 · SHA-256', '✓ log ev-002 · SHA-256', '', 'add-combat is valid and ready to archive']
       },
       description: {
-        zh: '校验必需文件、任务、需求场景、MODIFIED/REMOVED 目标、依赖存在性与依赖环、领域证据类型和哈希。此处是通过后的输出示例，不是真实执行记录。',
-        en: 'Validate required files, tasks, scenarios, MODIFIED/REMOVED targets, dependencies and cycles, domain evidence kinds and hashes. This is illustrative success output, not a recorded run.'
+        zh: '校验必需文件、稳定任务 ID、增量结构与重名、依赖存在性与依赖环、领域证据类型和哈希。场景与 MUST/SHALL 是评审建议，不再是硬门槛。此处为输出示例，不是真实执行记录。',
+        en: 'Validate required files, stable task IDs, delta structure and duplicate names, dependencies and cycles, domain evidence kinds and hashes. Scenarios and MUST/SHALL are review guidance, not hard gates. Illustrative output only.'
       }
     },
     archive: {
-      cmd: 'oar archive add-combat --agent team-lead',
+      cmd: 'oar done add-combat --agent team-lead',
       output: {
-        zh: ['Merged ADDED / MODIFIED / REMOVED → specs/combat/spec.md', 'Moved → agent-rule/归档/2026-12-07-add-combat', 'History → history.jsonl', '', '✓ 变更已归档，主规范已更新'],
-        en: ['Merged ADDED / MODIFIED / REMOVED → specs/combat/spec.md', 'Moved → agent-rule/archive/2026-12-07-add-combat', 'History → history.jsonl', '', '✓ Change archived; main spec updated']
+        zh: ['✓ add-combat 结构、依赖与证据有效', '✓ 剩余任务已完成', 'Merged requirements → specs/combat/spec.md', 'Moved → agent-rule/归档/2026-12-07-add-combat', '', '✓ 完成并归档'],
+        en: ['✓ add-combat structure, dependencies and evidence valid', '✓ remaining tasks completed', 'Merged requirements → specs/combat/spec.md', 'Moved → agent-rule/archive/2026-12-07-add-combat', '', '✓ Done and archived']
       },
       description: {
-        zh: '只有全部任务完成且校验通过才会归档。归档按需求名称合并增量，再移动整个变更目录并追加历史；合并结果仍应经过代码评审。',
-        en: 'Archive requires all tasks complete and validation to pass. Named requirement deltas are merged before the directory moves and history is appended. Review merges during code review.'
+        zh: '实际验证通过后，一条命令完成校验、剩余任务勾选、需求合并与归档。底层仍走原有依赖门禁、证据哈希、原子写入和历史恢复。',
+        en: 'After real verification, one command validates, checks remaining tasks, merges requirements and archives. It still uses dependency gates, evidence hashes, atomic writes and history recovery.'
       }
     }
   };

@@ -162,15 +162,17 @@ tar -xzf oar_v0.2.1_linux_amd64.tar.gz</code></pre>
 oar init --lang zh-CN --profile generic
 oar domain list
 
-# Divide the feature into bounded, dependency-ordered changes.
-oar propose core-spec --capability combat --stream combat --scope "src/core/**"
+# Fast path: tasks + one spec delta.
+oar start readme-tweak --capability docs --scope "README.md"
+
+# Cross-module/risky work: explicit boundaries and full documents.
+oar propose core-spec --capability combat --stream combat --scope "src/core/**" --full
 oar propose hit-feedback --capability combat --stream combat \
-  --depends-on core-spec --scope "src/combat/feedback/**" --visual
+  --depends-on core-spec --scope "src/combat/feedback/**" --visual --full
 oar graph
 
-# Edit proposal, design, tasks and the spec delta.
+# Edit tasks.md and the capability delta; proposal/design are optional.
 oar validate hit-feedback
-oar validate --all
 oar status hit-feedback --json
 
 oar evidence add hit-feedback --type screenshot --path ./capture.png \
@@ -179,15 +181,15 @@ oar evidence add hit-feedback --type log --path ./playtest.log \
   --description "Playtest log: no console errors"
 
 oar graph --strict
-oar archive hit-feedback --agent your-name
+oar done hit-feedback --agent your-name
 oar history
 oar recover   # only after an interrupted archive/history write
 oar doctor</code></pre>
       <ol>
         <li data-en="`init` creates project.json, localized directories, project.md, and every supported agent entry file.">`init` 创建 `project.json`、本地化目录、`project.md`，以及全部受支持的 Agent 入口文件。</li>
-        <li data-en="`propose` creates a change. `--profile` overrides the project domain; `--visual` forces visual evidence; `--stream`, `--depends-on`, and `--scope` declare coordination boundaries.">`propose` 创建变更；`--profile` 覆盖项目领域，`--visual` 强制视觉证据，`--stream`、`--depends-on`、`--scope` 声明协作边界。</li>
-        <li data-en="Fill in the why, design decisions, tasks and named requirement scenarios before coding.">编码前补齐原因、设计决策、任务和带名称与场景的需求增量。</li>
-        <li data-en="`validate` checks structure, dependencies and evidence. `archive` also requires every task to be checked and all dependencies archived.">`validate` 检查结构、依赖与证据；`archive` 还要求所有任务完成且依赖已归档。</li>
+        <li data-en="`start` is the default fast path; `propose --full` adds proposal/design for complex work. Both support `--profile`, `--visual`, `--stream`, `--depends-on`, and `--scope`.">`start` 是默认快速路径；`propose --full` 为复杂工作增加提案与设计。两者都支持 `--profile`、`--visual`、`--stream`、`--depends-on`、`--scope`。</li>
+        <li data-en="Write the smallest useful named requirement delta. Scenarios and MUST/SHALL help review but are not hard validation gates.">只写必要的具名需求增量；场景和 MUST/SHALL 用于评审，但不是强制校验门槛。</li>
+        <li data-en="`validate` checks structure, dependencies and evidence. `done` validates, completes remaining tasks, and archives; archive still requires dependencies to be archived.">`validate` 检查结构、依赖与证据；`done` 一次完成校验、勾选剩余任务和归档；归档仍要求依赖已归档。</li>
       </ol>
       <h3 data-en="Global rules">全局规则</h3>
       <pre><code>oar init --global --lang en
@@ -281,10 +283,10 @@ oar graph --strict   # CI: nonzero on conflicts or dependency problems</code></p
   domains/&lt;name&gt;.json          # optional custom domain packs
   specs/&lt;capability&gt;/spec.md
   changes/&lt;change-id&gt;/
-    proposal.md
-    design.md
     tasks.md
-    change.json                # profile, visual, stream, depends_on, scope
+    proposal.md                # only with --full / complex changes
+    design.md                  # only with --full / complex changes
+    change.json                # profile, full, visual, stream, depends_on, scope
     evidence.json
     leases.json
     specs/&lt;capability&gt;/spec.md
@@ -297,7 +299,7 @@ oar graph --strict   # CI: nonzero on conflicts or dependency problems</code></p
 
     <section class="doc-section" id="changes">
       <h2 data-en="Changes, validation and archive">变更、校验与归档</h2>
-      <p data-en="Each capability delta uses named requirements. Requirements under MODIFIED and REMOVED must already exist in the main spec; ADDED names must be new. ADDED and MODIFIED requirements need at least one `#### Scenario:`.">每个能力增量使用具名需求。`MODIFIED` 与 `REMOVED` 的需求必须已存在于主规范，`ADDED` 名称必须尚未存在；`ADDED` 和 `MODIFIED` 至少需要一个 `#### Scenario:`。</p>
+      <p data-en="Requirement names are merge keys. Bare requirement sections are accepted; scenarios and MUST/SHALL improve review but are not mandatory. ADDED and MODIFIED both upsert by name, and REMOVED deletes by name.">需求名称就是合并键。裸需求段落也可接受；场景和 MUST/SHALL 用于提升评审质量，但不再强制。`ADDED` 与 `MODIFIED` 都按名称新增或替换，`REMOVED` 按名称删除。</p>
       <pre><code>## ADDED Requirements
 
 ### Requirement: Observable outcome
@@ -316,9 +318,9 @@ Include the complete replacement requirement and scenarios.
 State why it is removed and any migration note.</code></pre>
       <h3 data-en="Validation checklist">校验清单</h3>
       <ul>
-        <li data-en="proposal.md, design.md, tasks.md, and at least one capability delta exist.">存在 `proposal.md`、`design.md`、`tasks.md` 和至少一个能力增量。</li>
+        <li data-en="tasks.md and at least one capability delta exist; proposal.md and design.md are required only in full mode.">存在 `tasks.md` 和至少一个能力增量；仅完整模式要求 `proposal.md` 与 `design.md`。</li>
         <li data-en="tasks.md contains stable IDs such as `- [ ] 1.1 Define behavior`.">`tasks.md` 包含稳定 ID，例如 `- [ ] 1.1 Define behavior`。</li>
-        <li data-en="Requirement structure and modification targets are valid.">需求结构与修改目标有效。</li>
+        <li data-en="Delta sections and duplicate requirement names are structurally valid.">增量段落结构有效，且同一段落内没有重复需求名。</li>
         <li data-en="Dependencies exist, are not self-referential, and contain no cycles.">依赖存在、不是自依赖，且不存在环。</li>
         <li data-en="Declared scopes are relative and safe.">声明的文件边界是安全相对路径。</li>
         <li data-en="Domain evidence kinds exist and SHA-256 hashes still match.">领域要求的证据类型存在，且 SHA-256 仍匹配。</li>
@@ -433,10 +435,12 @@ oar doctor         # combined drift + dependency + recovery diagnosis</code></pr
       <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Command">命令</th><th data-en="Purpose">用途</th></tr></thead><tbody>
         <tr><td><code>oar init [--global] [--profile &lt;domain&gt;]</code></td><td data-en="Create project/global rules with a domain pack.">使用领域包创建项目或全局规则。</td></tr>
         <tr><td><code>oar domain list|show|add|use</code></td><td data-en="Inspect built-in/custom domains and switch the project domain.">查看内置/自定义领域并切换项目领域。</td></tr>
-        <tr><td><code>oar propose &lt;id&gt; --capability &lt;name&gt;</code></td><td data-en="Create a change; supports --profile, --visual, --stream, --depends-on, --scope.">创建变更；支持 `--profile`、`--visual`、`--stream`、`--depends-on`、`--scope`。</td></tr>
+        <tr><td><code>oar start &lt;id&gt; --capability &lt;name&gt;</code></td><td data-en="Fast lightweight change: tasks + spec delta; accepts coordination flags.">快速创建轻量变更：任务 + 规范增量；支持协作边界参数。</td></tr>
+        <tr><td><code>oar propose &lt;id&gt; --capability &lt;name&gt; [--full]</code></td><td data-en="Create a change; --full adds proposal/design; supports --profile, --visual, --stream, --depends-on, --scope.">创建变更；`--full` 增加提案/设计；支持 `--profile`、`--visual`、`--stream`、`--depends-on`、`--scope`。</td></tr>
         <tr><td><code>oar status [id] [--json]</code></td><td data-en="List changes or show progress; JSON includes domain, stream, dependencies and scope.">列出变更或显示进度；JSON 含领域、工作流、依赖与边界。</td></tr>
         <tr><td><code>oar graph [--json] [--strict]</code></td><td data-en="Show workstreams, blocked-by dependencies, cycles and scope conflicts.">显示工作流、依赖阻塞、依赖环与边界冲突。</td></tr>
         <tr><td><code>oar validate &lt;id&gt; | --all</code></td><td data-en="Validate structure, dependencies and domain evidence.">校验结构、依赖与领域证据。</td></tr>
+        <tr><td><code>oar done &lt;id&gt; [--agent]</code></td><td data-en="Validate, complete remaining tasks, and archive in one step.">一次完成校验、剩余任务勾选与归档。</td></tr>
         <tr><td><code>oar archive &lt;id&gt; [--agent]</code></td><td data-en="Merge and archive; refuses active dependencies.">合并并归档；依赖仍活动时拒绝。</td></tr>
         <tr><td><code>oar evidence add/list</code></td><td data-en="Copy, checksum or list evidence (8 kinds).">复制、计算哈希或列出证据（8 种）。</td></tr>
         <tr><td><code>oar claim/release/complete/next</code></td><td data-en="Coordinate task leases and completion.">协调任务租约与完成状态。</td></tr>
@@ -445,7 +449,7 @@ oar doctor         # combined drift + dependency + recovery diagnosis</code></pr
         <tr><td><code>oar sync [--check]</code></td><td data-en="Update or verify every agent entry file.">更新或检查全部 Agent 入口文件。</td></tr>
         <tr><td><code>oar history [--limit N]</code> / <code>oar recover</code></td><td data-en="Replay pending history; finish or roll back interrupted archives.">补写待处理历史；完成或回滚中断归档。</td></tr>
         <tr><td><code>oar doctor [--json] [--strict]</code></td><td data-en="Diagnose drift, dependency problems, pending history and interrupted archives.">诊断漂移、依赖问题、待处理历史与中断归档。</td></tr>
-        <tr><td><code>oar show &lt;id&gt;</code></td><td data-en="Print proposal, design and tasks.">输出提案、设计与任务。</td></tr>
+        <tr><td><code>oar show &lt;id&gt;</code></td><td data-en="Print proposal/design when present and tasks.">输出存在的提案、设计与任务。</td></tr>
       </tbody></table></div>
       <p data-en="Flags may appear before or after positional arguments. Run `oar help` for the local command list.">选项可放在位置参数之前或之后。运行 `oar help` 可查看本地命令列表。</p>
     </section>

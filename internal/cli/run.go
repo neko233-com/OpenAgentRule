@@ -41,6 +41,10 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 		err = runInit(cwd, rest, stdout)
 	case "propose":
 		err = runPropose(cwd, rest, stdout)
+	case "start":
+		err = runStart(cwd, rest, stdout)
+	case "done":
+		err = runDone(cwd, rest, stdout)
 	case "status":
 		err = runStatus(cwd, rest, stdout)
 	case "validate":
@@ -209,6 +213,7 @@ func runPropose(cwd string, args []string, out io.Writer) error {
 	capability := flags.String("capability", "core", "capability name")
 	profile := flags.String("profile", "", "domain pack for this change; defaults to the project profile")
 	visual := flags.Bool("visual", false, "require visual evidence even if the domain is not always multimodal")
+	full := flags.Bool("full", false, "create proposal.md and design.md for complex changes")
 	stream := flags.String("stream", "", "workstream name for divide-and-conquer grouping")
 	dependsOn := flags.String("depends-on", "", "comma-separated change IDs that must be archived first")
 	scope := flags.String("scope", "", "comma-separated relative paths or globs owned by this change")
@@ -227,6 +232,7 @@ func runPropose(cwd string, args []string, out io.Writer) error {
 		Capability: *capability,
 		Profile:    *profile,
 		Visual:     *visual,
+		Full:       *full,
 		Stream:     *stream,
 		DependsOn:  []string{*dependsOn},
 		Scope:      []string{*scope},
@@ -249,7 +255,62 @@ func runPropose(cwd string, args []string, out io.Writer) error {
 	if len(meta.Scope) > 0 {
 		fmt.Fprintf(out, "Scope: %s\n", strings.Join(meta.Scope, ", "))
 	}
-	fmt.Fprintln(out, "Next: complete proposal/design/tasks, then run `oar validate "+id+"`")
+	fmt.Fprintln(out, "Next: edit tasks and the spec delta, then run `oar done "+id+"` (or `oar validate` before review)")
+	return nil
+}
+
+// start is the fast path: create a lightweight change without generated
+// proposal/design ceremony. Flags match propose so agents can use either verb.
+func runStart(cwd string, args []string, out io.Writer) error {
+	filtered := make([]string, 0, len(args)+1)
+	for _, arg := range args {
+		if arg == "--full" {
+			continue
+		}
+		filtered = append(filtered, arg)
+	}
+	if len(filtered) == 0 {
+		return fmt.Errorf("usage: oar start <change-id> --capability <name> [--scope \"path/**\"] [--stream name] [--depends-on ids] [--visual]")
+	}
+	return runPropose(cwd, append(filtered, "--full=false"), out)
+}
+
+// done validates, checks every task, and archives in one step. Verification
+// remains the agent's responsibility; this only removes checkbox/command
+// ceremony after checks have actually run.
+func runDone(cwd string, args []string, out io.Writer) error {
+	flags := newFlags("done")
+	agent := flags.String("agent", "agent", "agent or person recording completion")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	if flags.NArg() != 1 {
+		return fmt.Errorf("usage: oar done <change-id> [--agent <name>]")
+	}
+	p, err := loadProject(cwd)
+	if err != nil {
+		return err
+	}
+	id := flags.Arg(0)
+	if err := change.Validate(p, id); err != nil {
+		return err
+	}
+	tasks, err := change.Tasks(p.ChangeDir(id))
+	if err != nil {
+		return err
+	}
+	for _, task := range tasks {
+		if !task.Done {
+			if err := change.Complete(p, id, task.ID, *agent); err != nil {
+				return err
+			}
+		}
+	}
+	destination, err := change.Archive(p, id, *agent)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Done: %s archived to %s\n", id, destination)
 	return nil
 }
 
@@ -1087,12 +1148,15 @@ Project:
   domain list|show <name>|add <file>|use <name>
 
 Changes:
-  propose <id> --capability <name> [--profile <domain>] [--visual]
+  start <id> --capability <name> [--scope "path/**"] [--stream name]
+          Fast path: tasks + spec delta only; add --full for proposal/design
+  propose <id> --capability <name> [--profile <domain>] [--visual] [--full]
           [--stream <name>] [--depends-on a,b] [--scope "path/**,asset/**"]
   status [id] [--json]
   graph [--json] [--strict]              Workstreams, dependencies, scope conflicts
   show <id>
   validate <id> | validate --all
+  done <id> [--agent <name>]           Validate, complete tasks, and archive
   archive <id> [--agent <name>]
   history [--limit 20]
   recover                                Recover interrupted archives and replay history
@@ -1114,8 +1178,8 @@ Get started:
   cd your-project
   oar init --profile generic
   oar domain list
-  oar propose my-change --capability core --stream combat --scope "src/combat/**"
-  oar graph
+  oar start my-change --capability core --scope "src/**"
+  oar done my-change
 
 Project configuration is stored in agent-rule/project.json.
 `)

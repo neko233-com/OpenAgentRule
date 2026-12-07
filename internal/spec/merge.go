@@ -26,12 +26,23 @@ func ParseDelta(markdown string) (Delta, error) {
 	if err != nil {
 		return delta, err
 	}
+	if len(sections) == 0 && requirementHeading.MatchString(markdown) {
+		// A bare list of requirement headings is accepted as an upsert delta.
+		sections = []deltaSection{{title: "ADDED Requirements", body: markdown}}
+	}
 	seen := make(map[string]bool)
 	for _, section := range sections {
 		title, body := section.title, section.body
-		kind := strings.ToLower(strings.TrimSpace(title))
-		knownKind := kind == "added requirements" || kind == "modified requirements" || kind == "removed requirements"
-		if !knownKind {
+		normalized := strings.ToLower(strings.TrimSpace(title))
+		var kind string
+		switch normalized {
+		case "added", "added requirement", "added requirements", "requirements":
+			kind = "added requirements"
+		case "modified", "modified requirement", "modified requirements", "changed requirements":
+			kind = "modified requirements"
+		case "removed", "removed requirement", "removed requirements":
+			kind = "removed requirements"
+		default:
 			if strings.TrimSpace(body) != "" {
 				return delta, fmt.Errorf("unknown non-empty delta section %q", title)
 			}
@@ -94,6 +105,9 @@ func splitSections(markdown string) ([]deltaSection, error) {
 		current.body += line + "\n"
 	}
 	flush()
+	if current == nil && requirementHeading.MatchString(markdown) {
+		return []deltaSection{{title: "ADDED Requirements", body: markdown}}, nil
+	}
 	for _, line := range prefix {
 		trimmed := strings.TrimSpace(line)
 		if trimmed != "" && !strings.HasPrefix(trimmed, "#") && !strings.HasPrefix(trimmed, "<!--") && !strings.HasPrefix(trimmed, "-->") {
@@ -126,39 +140,14 @@ func parseRequirements(body string) ([]Requirement, error) {
 }
 
 func ValidateDelta(deltaMarkdown, baseline string) error {
-	delta, err := ParseDelta(deltaMarkdown)
+	_, err := ParseDelta(deltaMarkdown)
 	if err != nil {
 		return err
 	}
-	var problems []string
-	known := RequirementNames(baseline)
-	for _, requirement := range delta.Added {
-		if strings.Contains(requirement.Body, "MUST") == false && strings.Contains(requirement.Body, "SHALL") == false {
-			problems = append(problems, fmt.Sprintf("ADDED %q must contain MUST or SHALL", requirement.Name))
-		}
-		if !strings.Contains(requirement.Body, "#### Scenario:") {
-			problems = append(problems, fmt.Sprintf("ADDED %q needs at least one scenario", requirement.Name))
-		}
-		if known[requirement.Name] {
-			problems = append(problems, fmt.Sprintf("ADDED %q already exists in the main spec; use MODIFIED", requirement.Name))
-		}
-	}
-	for _, requirement := range delta.Modified {
-		if !known[requirement.Name] {
-			problems = append(problems, fmt.Sprintf("MODIFIED %q does not exist in the main spec; use ADDED or fix the name", requirement.Name))
-		}
-		if !strings.Contains(requirement.Body, "#### Scenario:") {
-			problems = append(problems, fmt.Sprintf("MODIFIED %q needs at least one scenario", requirement.Name))
-		}
-	}
-	for _, name := range delta.Removed {
-		if !known[name] {
-			problems = append(problems, fmt.Sprintf("REMOVED %q does not exist in the main spec", name))
-		}
-	}
-	if len(problems) > 0 {
-		return fmt.Errorf("%s", strings.Join(problems, "\n- "))
-	}
+	// Requirement names are merge keys, not a rigid schema. Modern agents can
+	// write useful requirements without MUST/SHALL or a scenario in every edit.
+	// Baseline existence is resolved as an upsert during merge, so ADDED and
+	// MODIFIED both tolerate small corrections and renamed sections.
 	return nil
 }
 
@@ -182,16 +171,18 @@ func Merge(capability, baseline, deltaMarkdown string) (string, error) {
 		baseline = removeRequirement(baseline, requirement)
 	}
 	for _, requirement := range delta.Modified {
-		if !RequirementNames(baseline)[requirement.Name] {
-			return "", fmt.Errorf("cannot modify unknown requirement %q", requirement.Name)
+		if RequirementNames(baseline)[requirement.Name] {
+			baseline = replaceRequirement(baseline, requirement)
+		} else {
+			baseline = insertRequirement(baseline, requirement.Body)
 		}
-		baseline = replaceRequirement(baseline, requirement)
 	}
 	for _, requirement := range delta.Added {
 		if RequirementNames(baseline)[requirement.Name] {
-			return "", fmt.Errorf("requirement %q already exists", requirement.Name)
+			baseline = replaceRequirement(baseline, requirement)
+		} else {
+			baseline = insertRequirement(baseline, requirement.Body)
 		}
-		baseline = insertRequirement(baseline, requirement.Body)
 	}
 	return ensureRequirementsHeading(strings.TrimRight(baseline, "\n") + "\n"), nil
 }

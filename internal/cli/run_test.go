@@ -46,7 +46,7 @@ func TestInitProposeEvidenceArchiveAndHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, out, errOut = runCLI(t, root, "propose", "add-combat", "--capability", "combat", "--visual")
+	code, out, errOut = runCLI(t, root, "propose", "add-combat", "--capability", "combat", "--visual", "--full")
 	if code != 0 {
 		t.Fatalf("propose code=%d stdout=%s stderr=%s", code, out, errOut)
 	}
@@ -395,6 +395,43 @@ func TestClaimLeaseAndContext(t *testing.T) {
 	}
 }
 
+func TestStartAndDoneUseLightweightFlow(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	if code, _, errOut := runCLI(t, root, "init", "--lang", "en"); code != 0 {
+		t.Fatal(errOut)
+	}
+	code, out, errOut := runCLI(t, root, "start", "quick-fix", "--capability", "cli")
+	if code != 0 {
+		t.Fatalf("start: %d %s %s", code, out, errOut)
+	}
+	dir := filepath.Join(root, "agent-rule", "changes", "quick-fix")
+	for _, name := range []string{"proposal.md", "design.md"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("lightweight start should not create %s", name)
+		}
+	}
+	delta := "### Requirement: Quick fix\n\nThe CLI prints one concise line.\n"
+	if err := os.WriteFile(filepath.Join(dir, "specs", "cli", "spec.md"), []byte(delta), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut = runCLI(t, root, "done", "quick-fix", "--agent", "dogfood")
+	if code != 0 {
+		t.Fatalf("done: %d %s %s", code, out, errOut)
+	}
+	archived, err := filepath.Glob(filepath.Join(root, "agent-rule", "archive", "*quick-fix"))
+	if err != nil || len(archived) != 1 {
+		t.Fatalf("archived=%v err=%v", archived, err)
+	}
+	mainSpec, err := os.ReadFile(filepath.Join(root, "agent-rule", "specs", "cli", "spec.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(mainSpec), "### Requirement: Quick fix") {
+		t.Fatalf("bare requirement was not merged:\n%s", mainSpec)
+	}
+}
+
 func TestSyncPreservesUserContentAndDetectsDrift(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
@@ -414,7 +451,7 @@ func TestSyncPreservesUserContentAndDetectsDrift(t *testing.T) {
 	if code, out, errOut := runCLI(t, root, "sync", "--check"); code != 0 {
 		t.Fatalf("check after user prepend: %d %s %s", code, out, errOut)
 	}
-	if err := os.WriteFile(agentsPath, []byte(strings.Replace(withCustom, "oar propose", "deleted command", 1)), 0o644); err != nil {
+	if err := os.WriteFile(agentsPath, []byte(strings.Replace(withCustom, "oar start", "deleted command", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if code, _, _ := runCLI(t, root, "sync", "--check"); code == 0 {
@@ -428,7 +465,7 @@ func TestSyncPreservesUserContentAndDetectsDrift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(updated), "Use conventional commits.") || !strings.Contains(string(updated), "oar validate --all") || !strings.Contains(string(updated), "oar recover") {
+	if !strings.Contains(string(updated), "Use conventional commits.") || !strings.Contains(string(updated), "oar done") || !strings.Contains(string(updated), "oar doctor") {
 		t.Fatalf("sync did not preserve custom content and restore current commands:\n%s", updated)
 	}
 	cursor, err := os.ReadFile(filepath.Join(root, ".cursor", "rules", "oar.mdc"))

@@ -107,12 +107,34 @@ func TestAddRequirementStaysBeforeFollowingH2(t *testing.T) {
 	}
 }
 
-func TestValidateRejectsMissingScenarioAndUnknownModification(t *testing.T) {
-	_, err := ParseDelta("## MODIFIED Requirements\n\n### Requirement: Missing\n\nReplacement.\n")
+func TestValidateDeltaUsesSoftConstraintsAndAllowsUpsert(t *testing.T) {
+	delta := "## MODIFIED Requirements\n\n### Requirement: Missing\n\nReplacement without a scenario.\n"
+	if err := ValidateDelta(delta, ""); err != nil {
+		t.Fatalf("soft validation rejected a usable delta: %v", err)
+	}
+	merged, err := Merge("core", "", delta)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ValidateDelta("## MODIFIED Requirements\n\n### Requirement: Missing\n\nReplacement.\n", ""); err == nil {
-		t.Fatal("expected missing scenario and unknown baseline errors")
+	if !strings.Contains(merged, "### Requirement: Missing") || !strings.Contains(merged, "Replacement without a scenario.") {
+		t.Fatalf("MODIFIED should upsert into a missing baseline:\n%s", merged)
+	}
+}
+
+func TestParseBareRequirementsAsUpsert(t *testing.T) {
+	delta := "### Requirement: Quick fix\n\nThe CLI prints one concise line.\n"
+	parsed, err := ParseDelta(delta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed.Added) != 1 || parsed.Added[0].Name != "Quick fix" {
+		t.Fatalf("unexpected parsed delta: %#v", parsed)
+	}
+	merged, err := Merge("cli", "", delta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(merged, "### Requirement: Quick fix") {
+		t.Fatalf("bare requirement was not merged:\n%s", merged)
 	}
 }

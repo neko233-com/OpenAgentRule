@@ -3,22 +3,20 @@
 
 This repository uses OpenAgentRule for specification-driven development. The same managed block is written to every supported agent entry file, so Codex, Claude Code, OpenCode, WorkBuddy/CodeBuddy, Trae, Cursor, Copilot, Gemini, Windsurf, and Aider follow one rule set.
 
-1. Read `agent-rule/project.json` to resolve the localized `specs`, `changes`, and `archive` directory names. Never translate or rename these directories ad hoc.
-2. Before editing, inspect the active change and its `specs/` delta. Use `oar context <change-id> --agent <name> --task <task-id>` when a task is assigned.
-3. Divide work by explicit boundaries: read `stream`, `depends_on`, and `scope` in `change.json`, and run `oar graph` before parallel work. Do not edit files outside your change scope.
-4. Use `oar claim` before parallel work, `oar complete` after verification, and `oar validate <change-id>` before claiming completion. In CI, run `oar validate --all` and `oar graph --strict`.
-5. Evidence follows the domain pack: screenshots/videos/renders for visual work, logs/builds for execution proof, audio/model/document where applicable. A textual “tested” claim is not evidence.
-6. Never archive before dependencies are archived. Run `oar sync --check` before handoff and leave content outside the OAR markers untouched.
+1. Read `agent-rule/project.json` to resolve the localized `specs`, `changes`, and `archive` directories. Never rename them ad hoc.
+2. Default to the fast path: `oar start <change-id> --capability <name>` creates only tasks and a spec delta. Use `--full` for complex, cross-module, or high-risk work that genuinely needs proposal/design documents.
+3. Write the smallest useful requirement delta. Names are merge keys; scenarios and MUST/SHALL are guidance, not a gate. Keep `stream`, `depends_on`, and `scope` explicit for parallel work, and run `oar graph` before parallel edits.
+4. Claim tasks only when parallel ownership matters. After real verification, run `oar done <change-id>` to validate, complete remaining tasks, and archive in one step; use `oar validate` and `oar archive` separately when review requires checkpoints.
+5. Evidence follows the domain pack: screenshots/videos/renders for visual work, logs/builds for execution proof, audio/model/document where applicable. Never invent verification. Run `oar sync --check` before handoff and preserve content outside the OAR markers.
 
 Useful commands:
 
 ```bash
+oar start <change-id> --capability <name>
+oar context <change-id> --task <task-id>
+oar graph --strict
+oar done <change-id>
 oar status
-oar graph
-oar propose <change-id> --capability <name>
-oar validate --all
-oar archive <change-id>
-oar history
-oar recover
+oar doctor
 ```
 <!-- OAR:END -->

@@ -12,7 +12,8 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
 - **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
-- **Spec delta workflow**: proposal, design, tasks, capability deltas, validation, archive, requirement merge, and append-only JSONL history.
+- **Fast by default, formal when needed**: `oar start` creates only tasks + a short capability delta; `--full` adds proposal/design for complex work. `oar done` validates, completes tasks, and archives in one step.
+- **Soft requirement schema**: requirement names are merge keys. Bare requirement notes are accepted; scenarios and MUST/SHALL improve review but are not a paperwork gate. ADDED/MODIFIED upsert by name.
 - **Multimodal evidence**: screenshots, video, renders, models, audio, documents, logs, and builds are copied into the change and checksummed, with domain-specific primary/verification rules.
 - **Parallel agents**: atomic task leases with TTL, scoped context that includes stream/dependency/scope boundaries, completion/release/next-task commands, and team/loop workflow templates.
 - **Language-independent paths**: each teammate can use English, Simplified/Traditional Chinese, Japanese, or Korean directory names while sharing stable logical keys.
@@ -170,15 +171,17 @@ cd your-project
 oar init --lang en --profile generic
 oar domain list
 
-# Divide a feature into bounded, dependency-ordered changes.
-oar propose core-spec --capability combat --stream combat --scope "src/core/**"
+# Fast path for a small change: tasks + one spec delta.
+oar start readme-tweak --capability docs --scope "README.md"
+
+# For cross-module/risky work, add streams, dependencies, and full documents.
+oar propose core-spec --capability combat --stream combat --scope "src/core/**" --full
 oar propose hit-feedback --capability combat --stream combat \
-  --depends-on core-spec --scope "src/combat/feedback/**" --visual
+  --depends-on core-spec --scope "src/combat/feedback/**" --visual --full
 oar graph                       # inspect streams, blockers, scope conflicts
 
-# Complete proposal.md, design.md, tasks.md, and specs/<capability>/spec.md.
+# Edit tasks.md and specs/<capability>/spec.md. Proposal/design are optional.
 oar validate hit-feedback
-oar validate --all              # CI: every active change
 oar status hit-feedback --json
 
 # Attach actual inspected evidence required by the domain.
@@ -186,20 +189,20 @@ oar evidence add hit-feedback --type screenshot --path ./capture.png --descripti
 oar evidence add hit-feedback --type log --path ./playtest.log --description "Playtest log: no console errors"
 
 oar graph --strict              # CI: fail on scope conflicts or dependency problems
-oar archive hit-feedback --agent your-name
+oar done hit-feedback --agent your-name   # validate + check remaining tasks + archive
 oar history
 oar recover                     # only after an interrupted archive/history write
 oar doctor                      # diagnose drift, dependencies, and recovery state
 ```
 
-`propose` only creates templates; it does not turn them into approved requirements. Before implementation, fill `proposal.md`, `design.md`, every task in `tasks.md`, and the capability delta. `archive` requires all task checkboxes to be complete, but checking a box is still a human/agent attestation—not proof that tests ran.
+`start` and `propose` only create templates; they do not turn them into approved requirements. `done` is a shortcut after real verification, not proof that tests ran. It validates first and still enforces dependency, evidence, merge, and archive safety. Use separate `oar validate`, `oar complete`, and `oar archive` commands when code review requires checkpoints.
 
 ### Core concepts
 
 | Concept | Meaning |
 | --- | --- |
-| **Change package** | `agent-rule/<changes>/<id>/` with proposal, design, tasks, `change.json`, evidence, leases, and capability deltas. |
-| **Requirement delta** | `specs/<capability>/spec.md` with ADDED/MODIFIED/REMOVED requirements and scenarios, merged into the baseline only on archive. |
+| **Change package** | `agent-rule/<changes>/<id>/` with tasks, `change.json`, evidence, leases, capability deltas, and optional proposal/design documents. |
+| **Requirement delta** | `specs/<capability>/spec.md` with named requirements; ADDED/MODIFIED upsert on archive and REMOVED deletes by name. |
 | **Domain pack** | Declarative profile defining guidance and required evidence kinds. Built-in or project-local JSON. |
 | **Stream** | Workstream label used to group related changes for coordination and reporting. |
 | **Scope** | Relative paths/globs a change owns. `oar graph` flags overlaps between independent changes. |
@@ -401,11 +404,13 @@ Run `oar help` for the full local command list.
 | --- | --- |
 | `init [--global] [--profile <domain>]` | Create project/global configuration and directories |
 | `domain list/show/add/use` | Inspect built-in/custom domain packs and switch the project domain |
-| `propose <id> --capability <name>` | Create a change; supports `--profile`, `--visual`, `--stream`, `--depends-on`, `--scope` |
+| `start <id> --capability <name>` | Fast lightweight change: tasks + spec delta; accepts the same coordination flags as `propose` |
+| `propose <id> --capability <name> [--full]` | Create a change; `--full` adds proposal/design; supports `--profile`, `--visual`, `--stream`, `--depends-on`, `--scope` |
 | `status [id] [--json]` | List changes or task progress; JSON includes domain, stream, dependencies, and scope |
 | `graph [--json] [--strict]` | Show workstreams, blocked-by dependencies, cycles, and scope conflicts |
-| `show <id>` | Show proposal, design, and tasks |
-| `validate <id>` / `validate --all` | Check one or all active changes, dependencies, requirements, tasks, and evidence |
+| `show <id>` | Show proposal/design when present and tasks |
+| `validate <id>` / `validate --all` | Check one or all active changes, dependencies, requirement structure, tasks, and evidence |
+| `done <id>` | Validate, mark all remaining tasks complete, and archive in one step |
 | `archive <id>` | Merge deltas, archive the change, append history; refuses active dependencies |
 | `history [--limit N]` | Replay pending events and show recent history |
 | `recover` | Finish/roll back interrupted archives and replay pending history |
