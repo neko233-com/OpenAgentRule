@@ -1,0 +1,14 @@
+{
+  "id": "release-v0-2-1",
+  "capability": "release",
+  "profile": "software",
+  "visual": false,
+  "stream": "release",
+  "scope": [
+    "README.md",
+    "website/**",
+    "scripts/**",
+    ".github/workflows/**"
+  ],
+  "created_at": "2026-12-07T13:44:22.3767308Z"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "baseline-specs",
+  "capability": "cli",
+  "profile": "software",
+  "visual": false,
+  "stream": "platform",
+  "scope": [
+    "agent-rule/specs/**"
+  ],
+  "created_at": "2026-12-07T13:43:33.4746876Z"
+}
