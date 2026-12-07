@@ -18,7 +18,9 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
-    return escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return escaped
+      .replace(/&lt;br&gt;/g, '<br>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
   }
 
   function applyLanguage(language) {
@@ -38,13 +40,13 @@
     });
     const isDocs = location.pathname.endsWith('docs.html') || document.body.dataset.page === 'docs';
     if (language === 'en') {
-      document.title = isDocs ? 'Documentation — OpenAgentRule' : 'OpenAgentRule — One rule system for every agent';
+      document.title = isDocs ? 'Documentation — OpenAgentRule' : 'OpenAgentRule — One rule system for every agent and domain';
       const description = document.querySelector('meta[name="description"]');
-      if (description) description.content = 'A Go single-binary spec workflow with multilingual directories, parallel agent leases, history and multimodal game evidence.';
+      if (description) description.content = 'A Go single-binary spec workflow with domain packs, divide-and-conquer planning, multimodal evidence, parallel agent leases and ten agent entry files.';
     } else {
       document.title = isDocs ? '文档 — OpenAgentRule' : 'OpenAgentRule — 让 Agent 团队遵守同一套规则';
       const description = document.querySelector('meta[name="description"]');
-      if (description) description.content = 'Go 单文件的规范驱动开发工具：多语言目录、变更历史、并行 Agent 租约、团队协作协议与游戏多模态证据。';
+      if (description) description.content = 'Go 单文件规范驱动工具：通用领域包、分而治之、多模态证据、并行 Agent 与全 Agent 入口一致性。';
     }
     localStorage.setItem(storageKey, language);
     document.dispatchEvent(new CustomEvent('oar:languagechange', { detail: language }));
@@ -131,25 +133,36 @@
   // Interactive command deck
   const commands = {
     propose: {
-      cmd: 'oar propose add-combat --capability combat --visual',
+      cmd: 'oar propose hit-feedback --capability combat --stream combat --depends-on core-spec --scope "src/combat/feedback/**" --visual',
       output: {
-        zh: ['Created agent-rule/变更/add-combat', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', '', '下一步：完成需求与任务，再运行 validate'],
-        en: ['Created agent-rule/changes/add-combat', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', '', 'Next: refine requirements, then run validate']
+        zh: ['Created agent-rule/变更/hit-feedback', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', '下一步：完成需求与任务，再运行 graph / validate'],
+        en: ['Created agent-rule/changes/hit-feedback', '  proposal.md · design.md · tasks.md', '  specs/combat/spec.md · evidence.json', 'Domain: generic', 'Stream: combat', 'Depends on: core-spec', 'Scope: src/combat/feedback/**', '', 'Next: refine requirements, then run graph / validate']
       },
       description: {
-        zh: '生成 proposal.md、design.md、tasks.md 和 specs/combat/spec.md。先完成内容再实现，模板本身不等于已经澄清的需求。',
-        en: 'Scaffold proposal.md, design.md, tasks.md and specs/combat/spec.md. Edit them before implementation; templates are not clarified requirements.'
+        zh: '生成提案、设计、任务、能力增量与 change.json，并写入工作流、依赖和文件边界。模板本身不等于已经澄清的需求。',
+        en: 'Scaffold proposal, design, tasks, capability delta and change.json with stream, dependency and scope metadata. Templates are not clarified requirements.'
+      }
+    },
+    graph: {
+      cmd: 'oar graph --strict',
+      output: {
+        zh: ['[combat]', '  core-spec      combat  tasks=5/5', '      scope: src/core/**', '  hit-feedback   combat  tasks=0/7 blocked-by=core-spec', '      scope: src/combat/feedback/**', '', '✓ 无边界冲突，无依赖环'],
+        en: ['[combat]', '  core-spec      combat  tasks=5/5', '      scope: src/core/**', '  hit-feedback   combat  tasks=0/7 blocked-by=core-spec', '      scope: src/combat/feedback/**', '', '✓ No scope conflicts, no dependency cycles']
+      },
+      description: {
+        zh: '按工作流展示活动变更、任务进度、依赖阻塞与文件边界。--strict 在边界冲突或依赖问题时以非零状态退出，适合 CI。此处为输出示意。',
+        en: 'Group active changes by workstream and show progress, blocked-by dependencies and scope. --strict exits nonzero on conflicts or dependency problems for CI. Illustrative output only.'
       }
     },
     validate: {
       cmd: 'oar validate add-combat',
       output: {
-        zh: ['✓ proposal / design / tasks', '✓ 7 个任务已完成', '✓ combat：2 个需求，3 个场景', '✓ screenshot ev-001 · SHA-256', '✓ log ev-002 · SHA-256', '', 'add-combat 有效，可以归档'],
-        en: ['✓ proposal / design / tasks', '✓ 7 tasks complete', '✓ combat: 2 requirements, 3 scenarios', '✓ screenshot ev-001 · SHA-256', '✓ log ev-002 · SHA-256', '', 'add-combat is valid and ready to archive']
+        zh: ['✓ proposal / design / tasks', '✓ 7 个任务已完成', '✓ combat：2 个需求，3 个场景', '✓ 依赖 core-spec 已归档', '✓ screenshot ev-001 · SHA-256', '✓ log ev-002 · SHA-256', '', 'add-combat 有效，可以归档'],
+        en: ['✓ proposal / design / tasks', '✓ 7 tasks complete', '✓ combat: 2 requirements, 3 scenarios', '✓ dependency core-spec archived', '✓ screenshot ev-001 · SHA-256', '✓ log ev-002 · SHA-256', '', 'add-combat is valid and ready to archive']
       },
       description: {
-        zh: '校验必需文件、任务、需求场景、MODIFIED/REMOVED 的目标需求，以及视觉变更的证据类型和哈希。这里展示的是通过后的输出示例，不是真实项目执行记录。',
-        en: 'Validate required files, tasks, scenarios, MODIFIED/REMOVED targets, evidence types and hashes. This is an illustrative success output, not a recorded run from a real project.'
+        zh: '校验必需文件、任务、需求场景、MODIFIED/REMOVED 目标、依赖存在性与依赖环、领域证据类型和哈希。此处是通过后的输出示例，不是真实执行记录。',
+        en: 'Validate required files, tasks, scenarios, MODIFIED/REMOVED targets, dependencies and cycles, domain evidence kinds and hashes. This is illustrative success output, not a recorded run.'
       }
     },
     archive: {

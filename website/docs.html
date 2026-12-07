@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>文档 — OpenAgentRule</title>
-  <meta name="description" content="OpenAgentRule 安装、快速开始、命令参考、并行 Agent、多语言目录、游戏证据与团队同步文档。">
+  <meta name="description" content="OpenAgentRule 完整文档：安装、领域包、分而治之、证据、并行 Agent、Agent 入口一致性、恢复与边界。">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
   <script>document.documentElement.classList.add('js');</script>
@@ -20,7 +20,7 @@
     <nav class="nav-links" aria-label="Main navigation">
       <a href="index.html#workflow" data-en="Workflow">工作流</a>
       <a href="index.html#agents" data-en="Parallel agents">并行协作</a>
-      <a href="index.html#games" data-en="Game evidence">游戏证据</a>
+      <a href="index.html#domains" data-en="Domains">通用领域</a>
       <a href="index.html#compare" data-en="Why OAR">为什么 OAR</a>
       <a href="docs.html" class="active" data-en="Docs">文档</a>
     </nav>
@@ -32,10 +32,10 @@
     </div>
   </div>
 </header>
-<div class="mobile-menu" id="mobile-menu" hidden><nav aria-label="Mobile navigation"><a href="index.html#workflow" data-en="Workflow">工作流</a><a href="index.html#agents" data-en="Parallel agents">并行协作</a><a href="index.html#games" data-en="Game evidence">游戏证据</a><a href="index.html#compare" data-en="Why OAR">为什么 OAR</a><a href="docs.html" data-en="Documentation">文档</a></nav></div>
+<div class="mobile-menu" id="mobile-menu" hidden><nav aria-label="Mobile navigation"><a href="index.html#workflow" data-en="Workflow">工作流</a><a href="index.html#agents" data-en="Parallel agents">并行协作</a><a href="index.html#domains" data-en="Domains">通用领域</a><a href="index.html#compare" data-en="Why OAR">为什么 OAR</a><a href="docs.html" data-en="Documentation">文档</a></nav></div>
 
 <section class="docs-hero">
-  <div class="container"><span class="eyebrow">OPENAGENTRULE / HANDBOOK</span><h1 data-en="Rules that survive handoff.">从安装到归档，<br>一份可执行的手册。</h1><p data-en="This reference describes the commands shipped in the first OAR release. It does not describe a hosted service or automatic agent execution.">本页覆盖 OAR 首版实际提供的命令与协作协议，不包含云端服务或自动 Agent 执行。</p></div>
+  <div class="container"><span class="eyebrow">OPENAGENTRULE / HANDBOOK</span><h1 data-en="Everything OAR does, in one place.">OAR 的完整手册：<br>领域、分治、证据与恢复。</h1><p data-en="This reference covers the v0.2.0 CLI: domain packs, divide-and-conquer planning, multimodal evidence, parallel agent leases, agent entry synchronization, crash recovery, and the limits of each guarantee.">本页覆盖 v0.2.0 CLI：领域包、分而治之、多模态证据、并行租约、Agent 入口同步、崩溃恢复，以及每项能力真实的边界。</p></div>
 </section>
 
 <div class="container docs-layout">
@@ -43,27 +43,115 @@
   <aside class="docs-sidebar" id="docs-sidebar">
     <p class="docs-toc-label" data-en="ON THIS PAGE">本页目录</p>
     <nav class="docs-toc" aria-label="Documentation sections">
-      <a href="#installation" data-en="Installation">安装</a>
+      <a href="#installation" data-en="Installation">安装与国内加速</a>
+      <a href="#concepts" data-en="Core concepts">核心概念</a>
       <a href="#quickstart" data-en="Quick start">快速开始</a>
-      <a href="#directories" data-en="Directories & languages">目录与语言</a>
+      <a href="#domains" data-en="Domain packs">领域包</a>
+      <a href="#divide" data-en="Divide and conquer">分而治之</a>
+      <a href="#directories" data-en="Directories">目录与语言</a>
       <a href="#changes" data-en="Changes & archive">变更与归档</a>
-      <a href="#commands" data-en="Command reference">命令参考</a>
+      <a href="#evidence" data-en="Evidence">证据与多模态</a>
       <a href="#agents" data-en="Parallel agents">并行 Agent</a>
-      <a href="#evidence" data-en="Game evidence">游戏证据</a>
-      <a href="#sync" data-en="Rule synchronization">规则同步</a>
+      <a href="#sync" data-en="Agent consistency">Agent 一致性</a>
       <a href="#team" data-en="Team adoption">团队落地</a>
+      <a href="#commands" data-en="Command reference">命令参考</a>
       <a href="#limits" data-en="Limits & FAQ">边界与 FAQ</a>
     </nav>
   </aside>
 
   <main class="docs-main" id="docs-main">
     <section class="doc-section" id="installation">
-      <h2 data-en="Installation">安装</h2>
-      <p data-en="OAR is a single Go binary. Choose Go install if Go 1.22 or newer is available, or download a release archive.">OAR 是单个 Go 二进制。若已有 Go 1.22 或更新版本，可使用 `go install`；也可以从 Releases 下载对应平台的压缩包。</p>
-      <pre><code>go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
+      <h2 data-en="Installation and China network options">安装与国内网络加速</h2>
+      <p data-en="OAR is a single Go binary with no runtime package-manager dependency. Release builds use CGO_ENABLED=0. Verified author environment: Go 1.27.4 on Windows amd64.">OAR 是单个 Go 二进制，运行时不依赖任何包管理器。Release 构建使用 `CGO_ENABLED=0`；作者验证环境为 Windows amd64 + Go 1.27.4。</p>
+      <h3 data-en="Windows PowerShell">Windows PowerShell</h3>
+      <pre><code># Download the current main script, inspect it, then run:
+Invoke-WebRequest -UseBasicParsing `
+  https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
+  -OutFile .\install-oar.ps1
+notepad .\install-oar.ps1
+.\install-oar.ps1 -Version v0.2.0
 oar --version</code></pre>
-      <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/releases" target="_blank" rel="noreferrer" data-en="Open GitHub Releases →">打开 GitHub Releases →</a></p>
-      <div class="doc-callout"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v5M10 6.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Release archives and checksums are created by the tag workflow. Available downloads depend on published versions; no curl or PowerShell installer is documented yet.">Release 压缩包与校验和由标签工作流生成，实际可下载文件以已发布版本为准。目前不提供 curl 或 PowerShell 一键安装脚本。</p></div>
+      <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/blob/main/scripts/install.ps1" target="_blank" rel="noreferrer" data-en="Inspect install.ps1 on GitHub →">在 GitHub 查看 install.ps1 →</a></p>
+      <p data-en="The default destination is `%LOCALAPPDATA%\Programs\oar`. The script does not change execution policy or user PATH. If your organization blocks unsigned scripts, manually download the archive instead of weakening policy.">默认安装到 `%LOCALAPPDATA%\Programs\oar`，不会修改执行策略或用户 PATH。若组织禁止未签名脚本，请手动下载并解压，不要为安装而全局放宽执行策略。</p>
+      <h3 data-en="Linux / macOS">Linux / macOS</h3>
+      <pre><code># Download the current main script, inspect it, then:
+curl -fL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh -o install-oar.sh
+less install-oar.sh
+sh install-oar.sh
+oar --version</code></pre>
+      <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/blob/main/scripts/install.sh" target="_blank" rel="noreferrer" data-en="Inspect install.sh on GitHub →">在 GitHub 查看 install.sh →</a></p>
+      <p data-en="The default destination is `~/.local/bin`; set `OAR_INSTALL_DIR` to override it. Both installers verify SHA-256 before copying the binary and refuse to install on mismatch.">默认安装到 `~/.local/bin`，可通过 `OAR_INSTALL_DIR` 修改。两个安装脚本都会在复制二进制前校验 SHA-256，不匹配则拒绝安装。</p>
+      <h3 data-en="Go install and goproxy.cn">Go 安装与 goproxy.cn</h3>
+      <pre><code>go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
+
+# If the default Go module proxy is slow:
+GOPROXY=https://goproxy.cn,direct \
+  go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
+
+# Or persist the setting for your Go user:
+go env -w GOPROXY=https://goproxy.cn,direct
+go env -w CGO_ENABLED=0</code></pre>
+      <p data-en="`goproxy.cn` accelerates Go modules, not GitHub Release assets. Keep checksum-database verification enabled for public modules; configure private-module exclusions according to your organization's policy.">`goproxy.cn` 加速的是 Go 模块，不是 GitHub Release 附件。公共模块应保留校验数据库验证；私有模块按组织规则配置排除项，不要为了省事全局关闭校验。</p>
+      <details class="doc-disclosure">
+        <summary data-en="GitHub Release proxies, internal artifact mirrors and offline installation">GitHub Release 加速前缀、企业镜像与离线安装</summary>
+        <div class="doc-disclosure-body">
+          <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/releases" target="_blank" rel="noreferrer" data-en="Open GitHub Releases →">打开 GitHub Releases →</a></p>
+          <p data-en="If GitHub release downloads fail, set `OAR_GITHUB_PREFIX` to an HTTPS reverse-proxy prefix. Public prefixes are third-party services, not official OAR mirrors, and their availability changes. Do not assume they are trustworthy merely because checksum verification passes: expected hashes downloaded through the same proxy are not independent provenance.">GitHub Release 下载失败时，可将 `OAR_GITHUB_PREFIX` 设置为 HTTPS 加速前缀。公共前缀属于第三方服务，不是 OAR 官方镜像，可用性会变化。即使校验通过，也不要直接假定其可信：通过同一代理取得的预期哈希并不构成独立来源证明。</p>
+          <pre><code># Example only; one probe reached gh-proxy.com on 2026-12-07.
+# Availability varies; confirm current status and company policy.
+OAR_GITHUB_PREFIX='https://gh-proxy.com/' \
+OAR_VERSION=v0.2.0 sh install-oar.sh
+
+# Enterprise artifact directory containing the asset and checksums.txt:
+OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.2.0' \
+  sh install-oar.sh
+
+# Fully offline: verify and copy both files from a trusted machine.
+OAR_ARCHIVE_FILE=/path/to/oar_v0.2.0_linux_amd64.tar.gz \
+OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
+  sh install-oar.sh</code></pre>
+          <pre><code># PowerShell accelerated prefix
+$env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
+.\install-oar.ps1 -Version v0.2.0
+
+# Fully offline PowerShell
+.\install-oar.ps1 -Version v0.2.0 `
+  -ArchiveFile C:\path\to\oar_v0.2.0_windows_amd64.zip `
+  -ChecksumsFile C:\path\to\trusted\checksums.txt</code></pre>
+          <p data-en="`OAR_RELEASE_BASE_URL` replaces the complete release download base URL. `OAR_ARCHIVE_FILE` and `-ArchiveFile` use a local archive. `OAR_CHECKSUMS_FILE` and `-ChecksumsFile` use a local expected-hash file. If a proxy fails, switch deliberately to official, internal or offline media rather than blindly trying many services.">`OAR_RELEASE_BASE_URL` 直接替换完整的 Release 下载目录；`OAR_ARCHIVE_FILE` / `-ArchiveFile` 使用本地压缩包；`OAR_CHECKSUMS_FILE` / `-ChecksumsFile` 使用本地预期哈希文件。加速地址失败时，应有明确地切换到官方、企业制品库或离线介质，而不是盲目轮换大量服务。</p>
+          <h3 data-en="Manual verification without a script">不使用脚本的手动校验</h3>
+          <pre><code># Windows amd64, in the directory containing the downloaded files.
+$asset = 'oar_v0.2.0_windows_amd64.zip'
+$line = Get-Content .\checksums.txt | Where-Object {
+  $parts = $_.Trim() -split '\s+', 2
+  $parts.Count -eq 2 -and $parts[1].Trim().TrimStart('*') -eq $asset
+} | Select-Object -First 1
+if (-not $line) { throw "Missing checksum entry for $asset" }
+$expected = ($line.Trim() -split '\s+')[0].ToLowerInvariant()
+$actual = (Get-FileHash .\$asset -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne $expected) { throw "SHA-256 mismatch" }
+Expand-Archive .\$asset -DestinationPath .\oar-unpacked</code></pre>
+          <pre><code># Linux amd64; use the exact asset name for your platform.
+grep '  oar_v0.2.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+tar -xzf oar_v0.2.0_linux_amd64.tar.gz</code></pre>
+        </div>
+      </details>
+      <div class="doc-callout"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v5M10 6.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="v0.2.0 introduces domain packs, divide-and-conquer metadata, oar graph, oar doctor, expanded agent entry files, and new evidence kinds. Projects created with v0.1.0 keep working; their profile names resolve to built-in packs.">v0.2.0 引入领域包、分治元数据、`oar graph`、`oar doctor`、扩展 Agent 入口和新证据类型。v0.1.0 创建的项目仍可使用，原 profile 名称会解析为内置领域包。</p></div>
+    </section>
+
+    <section class="doc-section" id="concepts">
+      <h2 data-en="Core concepts">核心概念</h2>
+      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Concept">概念</th><th data-en="What it means">含义</th></tr></thead><tbody>
+        <tr><td><strong data-en="Change package">变更包</strong></td><td data-en="A directory under agent-rule/changes containing proposal, design, tasks, change metadata, evidence, leases, and capability deltas.">位于 `agent-rule/changes` 的目录，包含提案、设计、任务、变更元数据、证据、租约和能力增量。</td></tr>
+        <tr><td><strong data-en="Requirement delta">需求增量</strong></td><td data-en="ADDED/MODIFIED/REMOVED named requirements with scenarios, merged into the main spec only on archive.">带场景的 ADDED/MODIFIED/REMOVED 具名需求，仅在归档时合并进主规范。</td></tr>
+        <tr><td><strong data-en="Domain pack">领域包</strong></td><td data-en="Declarative profile with guidance and required evidence kinds. Built-in or project-local JSON.">声明式配置，包含指导与必需证据类型。可使用内置包或项目内 JSON 包。</td></tr>
+        <tr><td><strong data-en="Stream">工作流</strong></td><td data-en="A grouping label for related changes, used by oar graph and status.">相关变更的分组标签，供 `oar graph` 与状态输出使用。</td></tr>
+        <tr><td><strong data-en="Scope">文件边界</strong></td><td data-en="Relative paths or globs a change owns. oar graph reports overlaps between independent changes.">该变更拥有的相对路径或 glob；`oar graph` 会报告独立变更之间的重叠。</td></tr>
+        <tr><td><strong data-en="Dependency">依赖</strong></td><td data-en="Another change that must be archived before this change may archive.">必须先归档另一个变更，本变更才能归档。</td></tr>
+        <tr><td><strong data-en="Evidence">证据</strong></td><td data-en="Copied files with SHA-256, classified as primary proof of the result or verification proof of execution.">复制并计算 SHA-256 的文件，分为结果主证据与执行验证证据。</td></tr>
+        <tr><td><strong data-en="Lease">租约</strong></td><td data-en="Time-limited task ownership used to keep parallel agents off the same task.">带时限的任务所有权，避免多个 Agent 同时做同一任务。</td></tr>
+      </tbody></table></div>
+      <p data-en="Everything is stored as plain files under the Git repository. OAR never hosts state, calls a model, or runs an agent.">所有状态都是 Git 仓库中的普通文件。OAR 不托管状态、不调用模型，也不执行 Agent。</p>
     </section>
 
     <section class="doc-section" id="quickstart">
@@ -71,46 +159,139 @@ oar --version</code></pre>
       <p data-en="Run these commands inside the repository where you want shared agent rules.">在需要共享 Agent 规则的代码仓库中执行：</p>
       <pre><code>cd your-project
 oar init --lang zh-CN --profile generic
-oar propose add-combat --capability combat --visual
+oar domain list
 
-# Edit the generated proposal, design, tasks and spec delta.
-oar status add-combat
-oar validate add-combat
-oar archive add-combat
-oar history</code></pre>
+# Divide the feature into bounded, dependency-ordered changes.
+oar propose core-spec --capability combat --stream combat --scope "src/core/**"
+oar propose hit-feedback --capability combat --stream combat \
+  --depends-on core-spec --scope "src/combat/feedback/**" --visual
+oar graph
+
+# Edit proposal, design, tasks and the spec delta.
+oar validate hit-feedback
+oar validate --all
+oar status hit-feedback --json
+
+oar evidence add hit-feedback --type screenshot --path ./capture.png \
+  --description "Hit feedback at 60 FPS"
+oar evidence add hit-feedback --type log --path ./playtest.log \
+  --description "Playtest log: no console errors"
+
+oar graph --strict
+oar archive hit-feedback --agent your-name
+oar history
+oar recover   # only after an interrupted archive/history write
+oar doctor</code></pre>
       <ol>
-        <li data-en="`init` creates `agent-rule/project.json`, localized directories, `project.md`, and managed agent entry points.">`init` 创建 `agent-rule/project.json`、本地化目录、`project.md` 和受托管的 Agent 入口文件。</li>
-        <li data-en="`propose` creates one change. `--visual` makes screenshot/video and log/build evidence mandatory at validation.">`propose` 创建一个变更；`--visual` 会让截图/视频与日志/构建报告成为校验必需项。</li>
+        <li data-en="`init` creates project.json, localized directories, project.md, and every supported agent entry file.">`init` 创建 `project.json`、本地化目录、`project.md`，以及全部受支持的 Agent 入口文件。</li>
+        <li data-en="`propose` creates a change. `--profile` overrides the project domain; `--visual` forces visual evidence; `--stream`, `--depends-on`, and `--scope` declare coordination boundaries.">`propose` 创建变更；`--profile` 覆盖项目领域，`--visual` 强制视觉证据，`--stream`、`--depends-on`、`--scope` 声明协作边界。</li>
         <li data-en="Fill in the why, design decisions, tasks and named requirement scenarios before coding.">编码前补齐原因、设计决策、任务和带名称与场景的需求增量。</li>
-        <li data-en="`validate` checks structure and evidence. `archive` additionally requires every task to be checked complete.">`validate` 检查结构和证据；`archive` 还要求所有任务已勾选完成。</li>
+        <li data-en="`validate` checks structure, dependencies and evidence. `archive` also requires every task to be checked and all dependencies archived.">`validate` 检查结构、依赖与证据；`archive` 还要求所有任务完成且依赖已归档。</li>
       </ol>
       <h3 data-en="Global rules">全局规则</h3>
       <pre><code>oar init --global --lang en
 # Edit ~/.agent-rule/project.md (or %USERPROFILE%\.agent-rule\project.md).
 oar context</code></pre>
-      <p data-en="Global rules are injected into scoped task context before project rules. Project-specific instructions remain separate and can be reviewed in Git.">任务上下文会先加入全局规则，再加入项目规则。项目专属约定独立保存，并可通过 Git 评审。`OAR_HOME` can override the global directory for tests or portable setups.</p>
+      <p data-en="Global rules are injected into scoped task context before project rules. Project-specific instructions remain separate and reviewable in Git. `OAR_HOME` can override the global directory.">任务上下文会先加入全局规则，再加入项目规则。项目专属约定独立保存，并可通过 Git 评审。`OAR_HOME` 可覆盖全局目录。</p>
+    </section>
+
+    <section class="doc-section" id="domains">
+      <h2 data-en="Domain packs">领域包</h2>
+      <p data-en="A domain pack is data, not a hard-coded branch. `init --profile` accepts any built-in or project-local pack, and each change may override it with `propose --profile`.">领域包是数据，不是硬编码分支。`init --profile` 接受任意内置或项目内领域包，每个变更还可用 `propose --profile` 覆盖。</p>
+      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Pack">领域包</th><th data-en="Category">类别</th><th data-en="Primary evidence">主证据</th><th data-en="Verification">验证证据</th><th data-en="Always">始终要求</th></tr></thead><tbody>
+        <tr><td><code>generic</code>, <code>software</code>, <code>web</code></td><td>software</td><td>screenshot, video</td><td>log, build</td><td data-en="no">否</td></tr>
+        <tr><td><code>docs</code></td><td>docs</td><td>document, screenshot</td><td>log</td><td data-en="no">否</td></tr>
+        <tr><td><code>game</code>, <code>unity</code>, <code>godot</code>, <code>ue5</code></td><td>game</td><td>screenshot, video</td><td>log, build</td><td data-en="no">否</td></tr>
+        <tr><td><code>blender</code></td><td>dcc</td><td>render, screenshot, video</td><td>log, build</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>art</code></td><td>art</td><td>screenshot, render, video</td><td>log, document</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>animation</code></td><td>art</td><td>video, render</td><td>log</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>audio</code></td><td>media</td><td>audio</td><td>log</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>film</code></td><td>media</td><td>video, render</td><td>log</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>ui</code></td><td>software</td><td>screenshot, video</td><td>log, build</td><td><strong data-en="yes">是</strong></td></tr>
+        <tr><td><code>qa</code></td><td>software</td><td>document, screenshot</td><td>log</td><td><strong data-en="yes">是</strong></td></tr>
+      </tbody></table></div>
+      <p data-en="“Always” means evidence is enforced even without `--visual` — appropriate for Blender, art, animation, audio, film, UI, and QA. Supported evidence kinds: screenshot, video, log, build, render, model, audio, document.">“始终要求”表示即使不加 `--visual` 也强制证据，适用于 Blender、美术、动画、音频、影视、UI 与 QA。支持类型：`screenshot`、`video`、`log`、`build`、`render`、`model`、`audio`、`document`。</p>
+      <h3 data-en="List, inspect and switch">列出、查看与切换</h3>
+      <pre><code>oar domain list
+oar domain list --json
+oar domain show blender
+oar domain use art</code></pre>
+      <h3 data-en="Custom project domain">自定义项目领域包</h3>
+      <p data-en="Create agent-rule/domains/&lt;name&gt;.json. The filename must match the declared name. Then validate/copy it, inspect it, and activate it.">创建 `agent-rule/domains/&lt;name&gt;.json`，文件名必须与声明名称一致；随后校验复制、查看并启用。</p>
+      <pre><code>{
+  "name": "tabletop",
+  "label": "Tabletop / board game",
+  "category": "game",
+  "description": "Rules, cards, and print-and-play assets.",
+  "evidence": {
+    "primary": ["document", "screenshot"],
+    "verify": ["log"],
+    "always": true
+  },
+  "guidance": "Record print size, component list, and rulebook version.",
+  "design_hints": ["Component list", "Print resolution", "Playtest matrix"]
+}</code></pre>
+      <pre><code>oar domain add ./tabletop.json
+oar domain list
+oar domain use tabletop
+# project.md is team-authored and is not overwritten.</code></pre>
+      <p data-en="Categories are software, game, dcc, art, media, docs, and custom. Invalid evidence types, duplicate entries, empty labels, or `always` without both lists are rejected.">类别为 software、game、dcc、art、media、docs、custom。非法证据类型、重复项、空标签，或启用 `always` 却缺少任一列表，都会被拒绝。</p>
+    </section>
+
+    <section class="doc-section" id="divide">
+      <h2 data-en="Divide and conquer">分而治之</h2>
+      <p data-en="OAR makes parallelism explicit instead of hoping agents avoid each other. Divide by independently verifiable outcomes, declare file ownership, order merges with dependencies, inspect the graph, then coordinate execution with leases.">OAR 不假设 Agent 会自觉避让，而是把并行关系显式化：按可独立验证的结果拆分，声明文件所有权，用依赖约束合并顺序，检查变更图，再用租约协调执行。</p>
+      <ol>
+        <li data-en="Divide by stream and capability: one change per independently verifiable outcome.">按工作流与能力拆分：每个变更对应一个可独立验证的结果。</li>
+        <li data-en="Declare file ownership with `--scope` (comma-separated relative paths or globs).">用 `--scope` 声明文件所有权（逗号分隔的相对路径或 glob）。</li>
+        <li data-en="Order merges with `--depends-on a,b`; archive refuses while a dependency is still active.">用 `--depends-on a,b` 约束合并顺序；依赖仍活动时 `archive` 会拒绝。</li>
+        <li data-en="Run `oar graph` before parallel work to see streams, blockers, cycles, and scope conflicts.">并行前运行 `oar graph`，查看工作流、阻塞项、依赖环与文件边界冲突。</li>
+        <li data-en="Use `oar claim` / `oar complete` so agents do not take the same task.">用 `oar claim` / `oar complete` 避免多个 Agent 领同一任务。</li>
+      </ol>
+      <pre><code>oar propose ui-shell --capability ui --stream ui --scope "src/ui/**"
+oar propose ui-theme --capability ui --stream ui \
+  --depends-on ui-shell --scope "src/ui/theme/**"
+oar propose combat-art --capability art --profile art \
+  --stream art --scope "art/combat/**"
+
+oar graph
+oar graph --json
+oar graph --strict   # CI: nonzero on conflicts or dependency problems</code></pre>
+      <p data-en="Example human output: each stream groups changes, with task progress, active blockers, and declared scope. Conflicts are reported as `change &lt;&gt; other at path`.">人类可读输出按工作流分组，显示任务进度、活动阻塞项和声明边界；冲突显示为 `变更 &lt;&gt; 另一变更 at 路径`。</p>
+      <pre><code>[ui]
+  ui-shell        ui        tasks=2/5
+      scope: src/ui/**
+  ui-theme        ui        tasks=0/4 blocked-by=ui-shell
+      scope: src/ui/theme/**
+
+[art]
+  combat-art      art       tasks=1/6
+      scope: art/combat/**</code></pre>
+      <div class="doc-callout warning"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5v4M10 14.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Scope detection is a conservative prefix/glob heuristic, not a filesystem sandbox. Dependency order is enforced at archive time, not as a process lock. Use these as planning gates plus code review.">边界检测是保守的前缀/glob 启发式，不是文件系统沙箱。依赖顺序在归档时强制，不是进程锁。请把它们当作计划门禁，并配合代码评审。</p></div>
     </section>
 
     <section class="doc-section" id="directories">
       <h2 data-en="Directories and languages">目录与语言</h2>
-      <p data-en="`oar init` uses the system UI language when `--lang` is omitted. `OAR_LANG` overrides detection. The mapping is saved in `agent-rule/project.json` and should be committed.">省略 `--lang` 时，`oar init` 跟随系统 UI 语言；`OAR_LANG` 可覆盖检测结果。映射保存在 `agent-rule/project.json`，应提交到 Git。</p>
+      <p data-en="`oar init` uses the system UI language when `--lang` is omitted. `OAR_LANG` overrides detection. The mapping is saved in agent-rule/project.json and should be committed.">省略 `--lang` 时，`oar init` 跟随系统 UI 语言；`OAR_LANG` 可覆盖检测结果。映射保存在 `agent-rule/project.json`，应提交到 Git。</p>
       <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Language">语言</th><th><code>specs</code></th><th><code>changes</code></th><th><code>archive</code></th></tr></thead><tbody><tr><td>English</td><td>specs</td><td>changes</td><td>archive</td></tr><tr><td>简体中文</td><td>规范</td><td>变更</td><td>归档</td></tr><tr><td>繁體中文</td><td>規範</td><td>變更</td><td>封存</td></tr><tr><td>日本語</td><td>仕様</td><td>変更</td><td>アーカイブ</td></tr><tr><td>한국어</td><td>사양</td><td>변경</td><td>보관</td></tr></tbody></table></div>
       <pre><code>agent-rule/
   project.json
   project.md
+  domains/&lt;name&gt;.json          # optional custom domain packs
   specs/&lt;capability&gt;/spec.md
   changes/&lt;change-id&gt;/
     proposal.md
     design.md
     tasks.md
-    change.json
+    change.json                # profile, visual, stream, depends_on, scope
     evidence.json
     leases.json
     specs/&lt;capability&gt;/spec.md
     evidence/
   archive/YYYY-MM-DD-&lt;change-id&gt;/
-  history.jsonl</code></pre>
-      <div class="doc-callout warning"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 7.5v4M10 14.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Do not rename localized directories independently. `dirs` values must be single directory names, not absolute or traversal paths. Change and capability IDs allow letters, digits, dot, underscore and hyphen.">不要单独重命名本地目录。`dirs` 必须是单一目录名，不能是绝对路径或穿越路径。变更与能力 ID 允许字母、数字、点、下划线和连字符。</p></div>
+  history.jsonl
+  history-pending.jsonl        # only after a failed history append</code></pre>
+      <div class="doc-callout warning"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5v4M10 14.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Do not rename localized directories independently. `dirs` values must be single directory names, not absolute or traversal paths. Change, capability, stream, and domain IDs allow letters, digits, dot, underscore and hyphen. Scope paths are relative and reject `..`.">不要单独重命名本地目录。`dirs` 必须是单一目录名，不能是绝对路径或穿越路径。变更、能力、工作流与领域 ID 允许字母、数字、点、下划线和连字符；文件边界必须是相对路径并拒绝 `..`。</p></div>
     </section>
 
     <section class="doc-section" id="changes">
@@ -134,103 +315,153 @@ Include the complete replacement requirement and scenarios.
 State why it is removed and any migration note.</code></pre>
       <h3 data-en="Validation checklist">校验清单</h3>
       <ul>
-        <li data-en="`proposal.md`, `design.md`, `tasks.md`, and at least one capability delta exist.">存在 `proposal.md`、`design.md`、`tasks.md` 和至少一个能力增量。</li>
-        <li data-en="`tasks.md` contains stable IDs such as `- [ ] 1.1 Define behavior`.">`tasks.md` 包含稳定 ID，例如 `- [ ] 1.1 Define behavior`。</li>
+        <li data-en="proposal.md, design.md, tasks.md, and at least one capability delta exist.">存在 `proposal.md`、`design.md`、`tasks.md` 和至少一个能力增量。</li>
+        <li data-en="tasks.md contains stable IDs such as `- [ ] 1.1 Define behavior`.">`tasks.md` 包含稳定 ID，例如 `- [ ] 1.1 Define behavior`。</li>
         <li data-en="Requirement structure and modification targets are valid.">需求结构与修改目标有效。</li>
-        <li data-en="For visual changes, required evidence exists and SHA-256 hashes still match.">视觉变更的必需证据存在，且 SHA-256 仍匹配。</li>
-        <li data-en="Archive additionally requires every task checkbox to be checked.">归档还要求所有任务复选框已完成。</li>
+        <li data-en="Dependencies exist, are not self-referential, and contain no cycles.">依赖存在、不是自依赖，且不存在环。</li>
+        <li data-en="Declared scopes are relative and safe.">声明的文件边界是安全相对路径。</li>
+        <li data-en="Domain evidence kinds exist and SHA-256 hashes still match.">领域要求的证据类型存在，且 SHA-256 仍匹配。</li>
+        <li data-en="Archive additionally requires every task checkbox and every dependency to be complete.">归档还要求所有任务完成、所有依赖已归档。</li>
       </ul>
-      <p data-en="Archive merges each delta into `specs/<capability>/spec.md`, moves the change into the dated archive directory, and appends an event to `history.jsonl`. A project-level lock serializes archives and baseline writes are atomic. Multi-capability archive is not one filesystem transaction: if a later capability fails, earlier merged baselines may remain. Inspect the error before retrying and review the merge in Git.">归档会把增量合并到 `specs/&lt;capability&gt;/spec.md`，将变更移动到带日期的归档目录，并向 `history.jsonl` 追加事件。项目级锁会串行化归档，主规范采用原子写入；但多个能力的归档不是单一文件系统事务：若后续能力失败，之前已合并的基线可能保留。重试前先检查错误，并在 Git 评审中确认合并结果。</p>
+      <h3 data-en="CI gate">CI 门禁</h3>
+      <pre><code>oar sync --check
+oar validate --all
+oar graph --strict
+oar doctor</code></pre>
+      <p data-en="`validate --all` checks every active change, prints successes, aggregates failures, and exits nonzero. `graph --strict` fails on scope conflicts or dependency problems. `doctor` combines drift, recovery state, and dependency checks.">`validate --all` 检查全部活动变更，打印成功项、汇总失败项，并在任一失败时非零退出。`graph --strict` 在边界冲突或依赖问题时失败。`doctor` 汇总漂移、恢复状态与依赖检查。</p>
+      <p data-en="Archive merges each delta into specs/&lt;capability&gt;/spec.md, moves the change into the dated archive directory, and appends an event to history.jsonl. A project-level lock serializes archives and baseline writes are atomic. Before the directory rename, ordinary write failures restore every capability. A recovery journal stores original baseline bytes and merged hashes.">归档会把增量合并到 `specs/&lt;capability&gt;/spec.md`，移动到带日期的归档目录，并向 `history.jsonl` 追加事件。项目级锁串行化归档，主规范原子写入；目录移动前发生普通失败会恢复全部能力。恢复日志保存原基线内容与合并哈希。</p>
+      <pre><code>oar recover
+oar history   # also replays pending history under the project lock</code></pre>
+      <p data-en="After a crash, recover rolls back merged baselines only when they still match the recorded result and the change is still active. If the change was already moved, it completes archive history without moving it back. Manually edited or missing baselines cause recovery to stop for review; it never blindly overwrites them. This is local crash recovery, not a distributed transaction or power-loss guarantee.">进程中断后，仅当变更仍活动且主规范仍等于记录的合并结果时，`recover` 才回滚。若变更已移动，则补写历史，不会挪回。若主规范被人工修改或缺失，恢复会停下要求审查，不会盲目覆盖。这是本地崩溃恢复，不是分布式事务或断电保证。</p>
     </section>
 
-    <section class="doc-section" id="commands">
-      <h2 data-en="Command reference">命令参考</h2>
-      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Command">命令</th><th data-en="Purpose">用途</th></tr></thead><tbody>
-        <tr><td><code>oar init [--global]</code></td><td data-en="Create project or global rules; optional --lang and --profile.">创建项目或全局规则；支持 `--lang` 与 `--profile`。</td></tr>
-        <tr><td><code>oar propose &lt;id&gt; --capability &lt;name&gt; [--visual]</code></td><td data-en="Create a change and capability delta.">创建变更与能力增量。</td></tr>
-        <tr><td><code>oar status [id] [--json]</code></td><td data-en="List changes or show task progress.">列出变更或显示任务进度。</td></tr>
-        <tr><td><code>oar show &lt;id&gt;</code></td><td data-en="Print proposal, design and tasks.">输出提案、设计与任务。</td></tr>
-        <tr><td><code>oar validate &lt;id&gt;</code></td><td data-en="Validate requirements, tasks and evidence.">校验需求、任务和证据。</td></tr>
-        <tr><td><code>oar archive &lt;id&gt; [--agent]</code></td><td data-en="Merge and archive a completed change.">合并并归档已完成变更。</td></tr>
-        <tr><td><code>oar history [--limit N]</code></td><td data-en="Show recent JSONL history events.">显示最近的 JSONL 历史事件。</td></tr>
-        <tr><td><code>oar evidence add/list</code></td><td data-en="Copy/checksum or list evidence.">复制、计算哈希或列出证据。</td></tr>
-        <tr><td><code>oar claim/release/complete/next</code></td><td data-en="Coordinate task leases and completion.">协调任务租约与完成状态。</td></tr>
-        <tr><td><code>oar context &lt;id&gt; [--agent --task]</code></td><td data-en="Build scoped context with global and project rules.">生成包含全局与项目规则的作用域上下文。</td></tr>
-        <tr><td><code>oar workflow &lt;id&gt; --type team,loop</code></td><td data-en="Generate team and loop protocols.">生成 team 与 loop 协作协议。</td></tr>
-        <tr><td><code>oar sync [--check]</code></td><td data-en="Update or verify managed agent rule blocks.">更新或检查受托管的 Agent 规则区块。</td></tr>
+    <section class="doc-section" id="evidence">
+      <h2 data-en="Evidence and multimodal workflows">证据与多模态工作流</h2>
+      <p data-en="Evidence is classified by kind. The active domain decides which kinds are required and whether they are mandatory without --visual.">证据按类型分类；当前领域包决定需要哪些类型，以及是否在未加 `--visual` 时也强制要求。</p>
+      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Kind">类型</th><th data-en="Typical use">典型用途</th></tr></thead><tbody>
+        <tr><td><code>screenshot</code></td><td data-en="UI state, viewport, art review, QA evidence.">UI 状态、视口、美术评审、QA 证据。</td></tr>
+        <tr><td><code>video</code></td><td data-en="Gameplay, animation, interaction flow, cinematics.">玩法、动画、交互流程、影视。</td></tr>
+        <tr><td><code>render</code></td><td data-en="Blender/3D final or preview render, frame sequence.">Blender/3D 最终或预览渲染、帧序列。</td></tr>
+        <tr><td><code>model</code></td><td data-en="Exported .blend/.fbx/.gltf or asset bundle under review.">待评审的 .blend/.fbx/.gltf 或资源包。</td></tr>
+        <tr><td><code>audio</code></td><td data-en="SFX, music, voice, mix reference.">音效、音乐、配音、混音参考。</td></tr>
+        <tr><td><code>document</code></td><td data-en="Art brief, QA report, test plan, print specification.">美术需求、QA 报告、测试计划、印刷规格。</td></tr>
+        <tr><td><code>log</code></td><td data-en="Console, render, playtest or QA execution log.">控制台、渲染、试玩或 QA 执行日志。</td></tr>
+        <tr><td><code>build</code></td><td data-en="Engine build, package, export, or CI artifact summary.">引擎构建、打包、导出或 CI 产物摘要。</td></tr>
       </tbody></table></div>
-      <p data-en="Flags may appear before or after positional arguments. Run `oar help` for the local command list.">选项可放在位置参数之前或之后。运行 `oar help` 可查看本地命令列表。</p>
+      <pre><code># Blender: always requires render/screenshot/video plus log/build.
+oar propose sculpt-helmet --profile blender --capability assets \
+  --stream characters --scope "assets/characters/helmet/**"
+oar evidence add sculpt-helmet --type render --path ./helmet.png \
+  --description "Final render, 128 samples"
+oar evidence add sculpt-helmet --type log --path ./render.log \
+  --description "Blender 4.x Cycles render log"
+
+# Art review: visual evidence plus review notes or QA log.
+oar propose ui-pass --profile art --capability ui-art --scope "art/ui/**"
+oar evidence add ui-pass --type screenshot --path ./menu.png \
+  --description "Reviewed 1440p menu"
+oar evidence add ui-pass --type document --path ./review.md \
+  --description "Review notes and revisions"
+
+# Audio: audio file plus import/mix log.
+oar propose sword-sfx --profile audio --capability audio --scope "audio/sfx/**"
+oar evidence add sword-sfx --type audio --path ./sword.wav \
+  --description "Final SFX, -14 LUFS"
+oar evidence add sword-sfx --type log --path ./import.log \
+  --description "Engine import and mix log"</code></pre>
+      <p data-en="Files are copied into the change's evidence/ directory and recorded in evidence.json with original name and SHA-256. validate enforces the domain's primary and verification lists. Hashing detects modification, not authenticity or quality.">文件会复制到变更的 `evidence/` 目录，原始文件名与 SHA-256 记录在 `evidence.json`。`validate` 强制领域包的主证据与验证证据列表。哈希只能发现修改，不能证明真实性或质量。</p>
+      <p data-en="context tells agents to inspect the actual medium. If an agent cannot view an image, video, render, or audio file, it must state that limitation and request human or multimodal verification instead of claiming success.">`context` 会要求 Agent 实际检查对应媒介。若 Agent 无法查看图片、视频、渲染或音频，必须说明限制并请求人工或多模态验证，而不是声称成功。</p>
     </section>
 
     <section class="doc-section" id="agents">
       <h2 data-en="Parallel agents, team and loop">并行 Agent、Team 与 Loop</h2>
-      <pre><code>oar workflow add-combat --type team,loop
+      <pre><code>oar graph --strict
+oar workflow add-combat --type team,loop
 oar claim add-combat 1.1 --agent alpha --ttl 30m
 oar context add-combat --agent alpha --task 1.1
 
-# Inspect the files, implement the scoped task, run real checks.
+# Inspect files, implement the scoped task, run real checks.
 oar complete add-combat 1.1 --agent alpha
 oar next add-combat --agent alpha
 oar release add-combat 2.1 --agent alpha</code></pre>
       <ul>
         <li data-en="A live lease belongs to one agent. Another agent cannot claim it or request it as a scoped task.">有效租约只属于一个 Agent，其他 Agent 不能重复领取或获取该任务的受限上下文。</li>
-        <li data-en="Expired leases can be claimed again. Use `release` for deliberately abandoned work.">过期租约可被重新领取；主动放弃任务应使用 `release`。</li>
-        <li data-en="`complete` checks the lease owner and changes the matching checkbox to `[x]`.">`complete` 会检查租约负责人，并把对应复选框改为 `[x]`。</li>
-        <li data-en="`next` skips completed tasks and live leases held by other agents.">`next` 会跳过已完成任务和其他 Agent 的有效租约。</li>
+        <li data-en="Expired leases can be claimed again. Use release for deliberately abandoned work.">过期租约可被重新领取；主动放弃任务应使用 `release`。</li>
+        <li data-en="complete checks the lease owner and changes the matching checkbox to [x].">`complete` 会检查租约负责人，并把对应复选框改为 `[x]`。</li>
+        <li data-en="next skips completed tasks and live leases held by other agents.">`next` 会跳过已完成任务和其他 Agent 的有效租约。</li>
+        <li data-en="context includes stream, dependencies, scope, and the domain's required evidence types.">`context` 会包含工作流、依赖、文件边界和领域要求的证据类型。</li>
       </ul>
-      <div class="doc-callout warning"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5v4M10 14.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Leases coordinate agents sharing one working tree. They are not distributed consensus, filesystem isolation or process supervision. Separate clones/worktrees must synchronize specification state through Git.">租约用于协调共享同一工作树的 Agent，不是分布式共识、文件系统隔离或进程监管。不同克隆或 worktree 必须通过 Git 同步规范状态。</p></div>
-    </section>
-
-    <section class="doc-section" id="evidence">
-      <h2 data-en="Unity, Godot, UE5 and multimodal evidence">Unity、Godot、UE5 与多模态证据</h2>
-      <pre><code>oar init --profile unity   # or godot / ue5
-oar propose add-hit-feedback --capability combat --visual
-
-oar evidence add add-hit-feedback \
-  --type screenshot \
-  --path ./artifacts/hit-feedback.png \
-  --description "Hit pause and VFX in the forest arena" \
-  --agent beta
-
-oar evidence add add-hit-feedback \
-  --type log \
-  --path ./artifacts/playtest.log \
-  --description "Unity 6 Play Mode; no Console errors"
-
-oar evidence list add-hit-feedback
-oar validate add-hit-feedback</code></pre>
-      <p data-en="Evidence types are `screenshot`, `video`, `log`, and `build`. Files are copied into the change's `evidence/` directory and recorded in `evidence.json` with their original name and SHA-256 hash.">证据类型为 `screenshot`、`video`、`log` 和 `build`。文件会复制到变更的 `evidence/` 目录，原始文件名与 SHA-256 记录在 `evidence.json` 中。</p>
-      <p data-en="The engine profile adds guidance about exact engine version, target platform, test scene/map, assets, console output and build verification. It does not launch the engine automatically.">引擎预设会补充版本、目标平台、测试场景/地图、资源范围、控制台输出和构建检查要求，但不会自动启动引擎。</p>
+      <div class="doc-callout warning"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8 18 17H2L10 2.8Z" stroke="currentColor" stroke-width="1.4"/><path d="M10 7.5v4M10 14.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="Leases coordinate agents sharing one working tree. They are not distributed consensus, filesystem isolation or process supervision. Different clones/worktrees must synchronize specification state through Git.">租约用于协调共享同一工作树的 Agent，不是分布式共识、文件系统隔离或进程监管。不同克隆或 worktree 必须通过 Git 同步规范状态。</p></div>
     </section>
 
     <section class="doc-section" id="sync">
-      <h2 data-en="Rule synchronization and drift checks">规则同步与漂移检查</h2>
-      <pre><code>oar sync --check
-oar sync</code></pre>
-      <p data-en="Targets are `AGENTS.md`, `CLAUDE.md`, `.trae/rules/oar.md`, and `.cursor/rules/oar.mdc`. New Cursor rules include `alwaysApply: true` frontmatter. Only the generated block between `OAR:BEGIN` and `OAR:END` is replaced.">同步目标为 `AGENTS.md`、`CLAUDE.md`、`.trae/rules/oar.md` 和 `.cursor/rules/oar.mdc`。新建的 Cursor 规则包含 `alwaysApply: true` 头部。只有 `OAR:BEGIN` 与 `OAR:END` 之间的生成区块会被替换。</p>
-      <p data-en="Keep architecture, exact test commands, review policy and team conventions in `agent-rule/project.md` or outside the markers. Add `oar sync --check` to CI so stale generated instructions fail the build.">架构、准确测试命令、评审政策和团队约定应写在 `agent-rule/project.md` 或标记之外。将 `oar sync --check` 加入 CI，可让过期生成指令直接导致检查失败。</p>
+      <h2 data-en="Agent consistency">Agent 一致性</h2>
+      <p data-en="`oar sync` writes the same managed block to every supported entry file. Content outside the OAR markers is preserved.">`oar sync` 会把同一份托管区块写入所有受支持的入口文件；OAR 标记之外的内容会保留。</p>
+      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Agent">Agent</th><th data-en="Entry file">入口文件</th></tr></thead><tbody>
+        <tr><td><strong>Codex</strong></td><td><code>AGENTS.md</code></td></tr>
+        <tr><td data-en="OpenCode">OpenCode</td><td><code>AGENTS.md</code> (<code>CLAUDE.md</code> fallback)</td></tr>
+        <tr><td data-en="Claude Code">Claude Code</td><td><code>CLAUDE.md</code></td></tr>
+        <tr><td>WorkBuddy / CodeBuddy</td><td><code>CODEBUDDY.md</code>, <code>.codebuddy/rules/oar.md</code></td></tr>
+        <tr><td>Gemini CLI</td><td><code>GEMINI.md</code></td></tr>
+        <tr><td>Aider</td><td><code>CONVENTIONS.md</code></td></tr>
+        <tr><td>GitHub Copilot</td><td><code>.github/copilot-instructions.md</code></td></tr>
+        <tr><td>Cursor</td><td><code>.cursor/rules/oar.mdc</code> (<code>alwaysApply: true</code>)</td></tr>
+        <tr><td>Trae</td><td><code>.trae/rules/oar.md</code></td></tr>
+        <tr><td>Windsurf</td><td><code>.windsurf/rules/oar.md</code> (<code>trigger: always_on</code>)</td></tr>
+      </tbody></table></div>
+      <pre><code>oar sync --check   # CI / pre-handoff drift check
+oar sync           # repair managed blocks
+oar doctor         # combined drift + dependency + recovery diagnosis</code></pre>
+      <p data-en="Only the block between OAR:BEGIN and OAR:END is replaced. project.md is team-authored and is never overwritten. Entry files are generated guidance; confirm your vendor agent's discovery rules and version.">只有 `OAR:BEGIN` 与 `OAR:END` 之间的区块会被替换。`project.md` 是团队手写文件，不会被覆盖。入口文件是生成的指导，请确认所用 Agent 的实际发现规则与版本。</p>
     </section>
 
     <section class="doc-section" id="team">
       <h2 data-en="Team adoption">团队落地建议</h2>
       <ol>
-        <li data-en="Initialize one pilot repository and commit `agent-rule/project.json`, `project.md`, and generated entry points.">选一个试点仓库初始化，提交 `agent-rule/project.json`、`project.md` 和生成的入口文件。</li>
-        <li data-en="Document the real build/test commands and ownership boundaries in `project.md`.">在 `project.md` 写明真实构建、测试命令与职责边界。</li>
-        <li data-en="Run one non-trivial change through proposal, implementation, evidence and archive.">用一个非平凡变更走完提案、实现、证据和归档。</li>
-        <li data-en="Add `oar validate` for active changes and `oar sync --check` to CI where appropriate.">在合适的 CI 中加入活动变更的 `oar validate` 与 `oar sync --check`。</li>
+        <li data-en="Initialize one pilot repository and commit project.json, project.md, domains/, specs, changes, archive, history, and generated entry points.">选一个试点仓库初始化，提交 `project.json`、`project.md`、`domains/`、规范、变更、归档、历史与生成的入口文件。</li>
+        <li data-en="Pick the closest domain pack, then override with a custom pack if your evidence rules differ.">选择最接近的领域包；若证据规则不同，用自定义包覆盖。</li>
+        <li data-en="Document real build/test commands and file ownership in project.md and scope metadata.">在 `project.md` 与 scope 元数据中写明真实构建/测试命令和文件所有权。</li>
+        <li data-en="Run one non-trivial change through propose, graph, implementation, evidence, validate, and archive.">用一个非平凡变更走完 propose、graph、实现、证据、validate 和 archive。</li>
+        <li data-en="Add sync --check, validate --all, graph --strict and doctor to CI.">在 CI 中加入 `sync --check`、`validate --all`、`graph --strict` 与 `doctor`。</li>
         <li data-en="Review requirement merges and evidence during normal code review.">在正常代码评审中检查需求合并与证据。</li>
       </ol>
+    </section>
+
+    <section class="doc-section" id="commands">
+      <h2 data-en="Command reference">命令参考</h2>
+      <div class="doc-table-wrap"><table class="doc-table"><thead><tr><th data-en="Command">命令</th><th data-en="Purpose">用途</th></tr></thead><tbody>
+        <tr><td><code>oar init [--global] [--profile &lt;domain&gt;]</code></td><td data-en="Create project/global rules with a domain pack.">使用领域包创建项目或全局规则。</td></tr>
+        <tr><td><code>oar domain list|show|add|use</code></td><td data-en="Inspect built-in/custom domains and switch the project domain.">查看内置/自定义领域并切换项目领域。</td></tr>
+        <tr><td><code>oar propose &lt;id&gt; --capability &lt;name&gt;</code></td><td data-en="Create a change; supports --profile, --visual, --stream, --depends-on, --scope.">创建变更；支持 `--profile`、`--visual`、`--stream`、`--depends-on`、`--scope`。</td></tr>
+        <tr><td><code>oar status [id] [--json]</code></td><td data-en="List changes or show progress; JSON includes domain, stream, dependencies and scope.">列出变更或显示进度；JSON 含领域、工作流、依赖与边界。</td></tr>
+        <tr><td><code>oar graph [--json] [--strict]</code></td><td data-en="Show workstreams, blocked-by dependencies, cycles and scope conflicts.">显示工作流、依赖阻塞、依赖环与边界冲突。</td></tr>
+        <tr><td><code>oar validate &lt;id&gt; | --all</code></td><td data-en="Validate structure, dependencies and domain evidence.">校验结构、依赖与领域证据。</td></tr>
+        <tr><td><code>oar archive &lt;id&gt; [--agent]</code></td><td data-en="Merge and archive; refuses active dependencies.">合并并归档；依赖仍活动时拒绝。</td></tr>
+        <tr><td><code>oar evidence add/list</code></td><td data-en="Copy, checksum or list evidence (8 kinds).">复制、计算哈希或列出证据（8 种）。</td></tr>
+        <tr><td><code>oar claim/release/complete/next</code></td><td data-en="Coordinate task leases and completion.">协调任务租约与完成状态。</td></tr>
+        <tr><td><code>oar context &lt;id&gt; [--agent --task]</code></td><td data-en="Scoped context with rules, boundaries and evidence policy.">包含规则、边界与证据策略的作用域上下文。</td></tr>
+        <tr><td><code>oar workflow &lt;id&gt; --type team,loop</code></td><td data-en="Generate team and loop protocols.">生成 team 与 loop 协作协议。</td></tr>
+        <tr><td><code>oar sync [--check]</code></td><td data-en="Update or verify every agent entry file.">更新或检查全部 Agent 入口文件。</td></tr>
+        <tr><td><code>oar history [--limit N]</code> / <code>oar recover</code></td><td data-en="Replay pending history; finish or roll back interrupted archives.">补写待处理历史；完成或回滚中断归档。</td></tr>
+        <tr><td><code>oar doctor [--json] [--strict]</code></td><td data-en="Diagnose drift, dependency problems, pending history and interrupted archives.">诊断漂移、依赖问题、待处理历史与中断归档。</td></tr>
+        <tr><td><code>oar show &lt;id&gt;</code></td><td data-en="Print proposal, design and tasks.">输出提案、设计与任务。</td></tr>
+      </tbody></table></div>
+      <p data-en="Flags may appear before or after positional arguments. Run `oar help` for the local command list.">选项可放在位置参数之前或之后。运行 `oar help` 可查看本地命令列表。</p>
     </section>
 
     <section class="doc-section" id="limits">
       <span id="faq" aria-hidden="true"></span>
       <h2 data-en="Limits and FAQ">边界与常见问题</h2>
-      <h3 data-en="Does it work with every AI coding tool?">是否支持所有 AI 编程工具？</h3>
-      <p data-en="OAR generates common Markdown entry points. Tools that read those files can use the rules; this is not a claim of deep, official integration with every agent or plugin.">OAR 生成通用 Markdown 入口。能够读取这些文件的工具即可使用规则；这不代表与所有 Agent 或插件都有官方深度集成。</p>
+      <h3 data-en="Is OAR only for games?">OAR 只适用于游戏吗？</h3>
+      <p data-en="No. Games, Blender/3D, art, animation, audio, film, UI/UX, QA, documentation, and ordinary software share the same model. Domain packs only change guidance and required evidence kinds.">不是。游戏、Blender/3D、美术、动画、音频、影视、UI/UX、QA、文档和普通软件共用同一模型；领域包只改变指导与必需证据类型。</p>
+      <h3 data-en="Does it support every AI coding tool?">是否支持所有 AI 编程工具？</h3>
+      <p data-en="OAR generates the documented entry files for Codex (AGENTS.md), Claude Code, OpenCode, WorkBuddy/CodeBuddy, Gemini, Aider, Copilot, Cursor, Trae, and Windsurf. Tools that read those files can use the rules; vendor discovery rules can change, so verify with doctor and your agent version.">OAR 为 Codex（AGENTS.md）、Claude Code、OpenCode、WorkBuddy/CodeBuddy、Gemini、Aider、Copilot、Cursor、Trae 和 Windsurf 生成已文档化的入口文件。能读取这些文件的工具即可使用规则；厂商发现规则可能变化，请用 `doctor` 与所用版本核对。</p>
       <h3 data-en="Is history stored in Git?">历史会进入 Git 吗？</h3>
-      <p data-en="`history.jsonl` and archived changes live under `agent-rule/`; commit them if you want a shared, reviewable record. If the main history cannot be written, the event is kept in `history-pending.jsonl` and replayed by the next `oar history`. Local lease files are coordination state and should not be treated as an audit log.">`history.jsonl` 与归档变更位于 `agent-rule/` 下；若需要共享、可评审的记录，应提交到 Git。若主历史写入失败，事件会暂存到 `history-pending.jsonl`，下次执行 `oar history` 时补写。本地租约文件是协调状态，不应被当作审计日志。</p>
-      <h3 data-en="Can I use it without a game engine?">非游戏项目可以使用吗？</h3>
-      <p data-en="Yes. Use `generic` or a web/backend project profile and omit `--visual` when multimodal evidence is not relevant. The requirement and task workflow remains the same.">可以。使用 `generic` 预设；与多模态证据无关时不要添加 `--visual`。需求与任务工作流保持一致。</p>
+      <p data-en="history.jsonl and archived changes live under agent-rule/; commit them if you want a shared, reviewable record. If the main history cannot be written, the event is kept in history-pending.jsonl and replayed by oar history. Local lease files are coordination state, not an audit log.">`history.jsonl` 与归档变更位于 `agent-rule/` 下；若需要共享、可评审的记录，应提交到 Git。若主历史写入失败，事件会暂存到 `history-pending.jsonl`，下次 `oar history` 补写。本地租约文件是协调状态，不是审计日志。</p>
+      <h3 data-en="Can I use it without multimodal evidence?">可以不用多模态证据吗？</h3>
+      <p data-en="Yes. Use generic/software/web/docs and omit --visual. Packs marked “always” such as blender, art, animation, audio, film, ui and qa intentionally require their evidence list regardless of --visual.">可以。使用 generic/software/web/docs 并省略 `--visual`。标记为“始终要求”的包（blender、art、animation、audio、film、ui、qa）会有意要求对应证据列表，与 `--visual` 无关。</p>
+      <h3 data-en="What is not guaranteed?">哪些不作保证？</h3>
+      <p data-en="OAR is not a sandbox, distributed lock, model gateway, cloud orchestrator, evidence authenticity checker, or art/QA judge. It cannot prove tests passed or that an asset is good. It provides local, Git-reviewable structure and enforcement.">OAR 不是沙箱、分布式锁、模型网关、云端编排器、证据真实性检测器，也不是美术/QA 裁判。它不能证明测试通过或资产优秀，只提供本地、可 Git 评审的结构化约束。</p>
       <h3 data-en="Where should I report a problem?">在哪里反馈问题？</h3>
       <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/issues" target="_blank" rel="noreferrer" data-en="Open a GitHub issue →">在 GitHub 提交 Issue →</a></p>
     </section>

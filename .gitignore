@@ -9,6 +9,7 @@ coverage.*
 # Local brainstorming / design sessions
 .superpowers/
 .screenshots/
+.trae-html-share-packages/
 
 # Editor and OS noise
 .DS_Store

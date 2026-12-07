@@ -15,7 +15,7 @@ func TestConcurrentClaimsHaveExactlyOneWinner(t *testing.T) {
 	if err := config.Save(project.ConfigDir, *project); err != nil {
 		t.Fatal(err)
 	}
-	if err := Create(project, "parallel", "core", false); err != nil {
+	if err := CreateWithOptions(project, "parallel", Options{Capability: "core"}); err != nil {
 		t.Fatal(err)
 	}
 	const contenders = 12

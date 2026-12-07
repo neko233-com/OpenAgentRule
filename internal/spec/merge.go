@@ -70,6 +70,7 @@ type deltaSection struct {
 }
 
 func splitSections(markdown string) ([]deltaSection, error) {
+	markdown = strings.TrimPrefix(markdown, "\ufeff")
 	lines := strings.Split(strings.ReplaceAll(markdown, "\r\n", "\n"), "\n")
 	var result []deltaSection
 	var current *deltaSection

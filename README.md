@@ -1,22 +1,51 @@
 # OpenAgentRule
 
-**One rule system for every agent, every teammate, and every engine.**
+**One rule system for every agent, every teammate, and every domain.**
 
-OpenAgentRule (`oar`) is a spec-driven development CLI in the spirit of OpenSpec, with first-class support for localized rule directories, parallel agent task leases, team/loop protocols, and multimodal evidence for games and interactive software.
+OpenAgentRule (`oar`) is a spec-driven development CLI in the spirit of OpenSpec, generalized beyond code: game production, Blender/3D, art review, animation, audio, film, UI/UX, QA, documentation, and ordinary software all use the same change, evidence, and coordination model.
 
 It is a local, Git-friendly coordination layer—not a hosted agent orchestrator. It does not call model APIs or execute agents for you.
 
 ## Why OAR
 
-- **Single Go binary** for Windows, macOS, and Linux. No npm, Node, Python, or runtime package manager required.
-- **Project + global rules** with `agent-rule/project.json` and `~/.agent-rule/project.md`.
-- **Language-independent paths**: each teammate can use English, Simplified/Traditional Chinese, Japanese, or Korean directory names while sharing stable logical keys.
+- **Single Go binary** for Windows, macOS, and Linux. No npm, Node, Python, or runtime package manager required. Release builds use `CGO_ENABLED=0`.
+- **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
+- **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
+- **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
 - **Spec delta workflow**: proposal, design, tasks, capability deltas, validation, archive, requirement merge, and append-only JSONL history.
-- **Parallel agents**: atomic task leases with TTL, scoped context, completion/release/next-task commands, and team/loop workflow templates.
-- **Game and multimodal evidence**: Unity, Godot, and UE5 profiles; screenshots, video, logs, and builds are copied into the change and checksummed.
-- **Team consistency**: managed blocks in `AGENTS.md`, `CLAUDE.md`, `.trae/rules/oar.md`, and `.cursor/rules/oar.mdc`, preserving content outside the markers and detecting drift with `--check`.
+- **Multimodal evidence**: screenshots, video, renders, models, audio, documents, logs, and builds are copied into the change and checksummed, with domain-specific primary/verification rules.
+- **Parallel agents**: atomic task leases with TTL, scoped context that includes stream/dependency/scope boundaries, completion/release/next-task commands, and team/loop workflow templates.
+- **Language-independent paths**: each teammate can use English, Simplified/Traditional Chinese, Japanese, or Korean directory names while sharing stable logical keys.
 
 ## Install
+
+### Windows PowerShell
+
+```powershell
+# Download the current main script, inspect it, then run:
+Invoke-WebRequest -UseBasicParsing `
+  https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
+  -OutFile .\install-oar.ps1
+notepad .\install-oar.ps1
+.\install-oar.ps1 -Version v0.2.0
+oar --version
+```
+
+The default directory is `%LOCALAPPDATA%\Programs\oar`. The script does not change execution policy or user PATH; follow the printed PATH instruction when needed. If script execution is blocked, use the manual archive below. If your security policy permits a one-off exception, you may invoke only this inspected file with `powershell -NoProfile -ExecutionPolicy Bypass -File .\install-oar.ps1`; do **not** change the machine-wide execution policy.
+
+### Linux / macOS
+
+```bash
+# Download the current main script, inspect it, then:
+curl -fL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh -o install-oar.sh
+less install-oar.sh
+sh install-oar.sh
+oar --version
+```
+
+The default directory is `~/.local/bin`. Set `OAR_INSTALL_DIR` to change it.
+
+The installers download a release archive and `checksums.txt`, verify SHA-256 **before** copying the binary, and refuse to install on a mismatch. They do not modify shell profiles. The scripts select Windows amd64/arm64, Linux amd64/arm64, and macOS amd64/arm64. The default is the current stable release, `v0.2.0`.
 
 ### Go
 
@@ -24,30 +53,227 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
 ```
 
-### Release archives
+The command above installs the latest tagged release. Use `@main` to track unreleased changes before the next tag:
 
-Download the archive for your platform from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases). Release assets are produced by the tag workflow; available versions and checksums are listed with each release.
+```bash
+go install github.com/neko233-com/OpenAgentRule/cmd/oar@main
+```
 
-No curl/PowerShell install script is provided yet.
+For networks where `proxy.golang.org` is slow or unavailable, use the public Go module proxy maintained for developers in China:
+
+```bash
+# Current shell only
+GOPROXY=https://goproxy.cn,direct go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
+
+# Or persist for the current user's Go toolchain
+go env -w GOPROXY=https://goproxy.cn,direct
+```
+
+```powershell
+$env:GOPROXY = 'https://goproxy.cn,direct'
+go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
+```
+
+`goproxy.cn` proxies Go modules and the checksum database; it does **not** make GitHub Release archive downloads faster. Keep the Go checksum database enabled for public modules. For private modules, configure `GOPRIVATE`/`GONOSUMDB` according to your organization's policy instead of disabling verification globally.
+
+### Manual download and checksum verification
+
+If you cannot download or execute the installer script, download the correct archive from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases) and unpack it manually. Replace `v0.2.0` with the version you intend to install and verify the asset name.
+
+```powershell
+# Example for Windows amd64; run in the directory containing the downloaded files.
+$version = 'v0.2.0'
+$asset = "oar_${version}_windows_amd64.zip"
+$line = Get-Content .\checksums.txt | Where-Object {
+  $parts = $_.Trim() -split '\s+', 2
+  $parts.Count -eq 2 -and $parts[1].Trim().TrimStart('*') -eq $asset
+} | Select-Object -First 1
+if (-not $line) { throw "Missing checksum entry for $asset" }
+$expected = ($line.Trim() -split '\s+')[0].ToLowerInvariant()
+$actual = (Get-FileHash .\$asset -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual" }
+Expand-Archive .\$asset -DestinationPath .\oar-unpacked
+```
+
+```bash
+# Example for Linux amd64; use the matching asset for your OS/architecture.
+grep '  oar_v0.2.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+tar -xzf oar_v0.2.0_linux_amd64.tar.gz
+```
+
+The Release workflow publishes Windows/Linux/macOS archives for amd64 and arm64 plus `checksums.txt`.
+
+If GitHub release downloads are unavailable, an HTTPS reverse-proxy prefix may be used. **A proxy can see or alter downloaded bytes; SHA-256 verification against the same proxy is not an independent trust anchor.** For stronger assurance, obtain `checksums.txt` through a separate trusted channel, or verify a signed tag/release through your organization's software-supply-chain process.
+
+```bash
+# Example only: public prefixes are third-party services, not OAR mirrors or guarantees.
+# gh-proxy.com returned checksums.txt in one probe on 2026-12-07; availability varies.
+# Confirm the current service and your organization's policy before use.
+OAR_GITHUB_PREFIX='https://gh-proxy.com/' OAR_VERSION=v0.2.0 sh install-oar.sh
+```
+
+```powershell
+$env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
+.\install-oar.ps1 -Version v0.2.0
+```
+
+If a prefix fails, retry the official URL or another independently administered source; do not keep switching proxies blindly. Enterprise teams can host the six archives and `checksums.txt` internally:
+
+```bash
+OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.2.0' sh install-oar.sh
+```
+
+```powershell
+.\install-oar.ps1 -Version v0.2.0 -ReleaseBaseUrl 'https://artifacts.example.com/oar/v0.2.0'
+```
+
+### Offline / air-gapped installation
+
+1. On a connected machine, download the correct archive and `checksums.txt`.
+2. Verify the SHA-256 values and, where required by your organization, scan the binary and verify provenance.
+3. Copy the archive and trusted `checksums.txt` to the target machine.
+4. Run the installer with the local archive and checksum file, or manually unpack and place `oar`/`oar.exe` on PATH.
+
+```bash
+OAR_ARCHIVE_FILE=/path/to/oar_v0.2.0_linux_amd64.tar.gz \
+OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
+sh install-oar.sh
+```
+
+```powershell
+.\install-oar.ps1 -Version v0.2.0 `
+  -ArchiveFile C:\path\to\oar_v0.2.0_windows_amd64.zip `
+  -ChecksumsFile C:\path\to\trusted\checksums.txt
+```
+
+`OAR_CHECKSUMS_FILE` supplies the expected hashes; it does not make an untrusted checksum file trustworthy. Without Go or a prebuilt binary, the alternative is to vendor the source and build with `CGO_ENABLED=0 go build ./cmd/oar` in a controlled build environment.
 
 ## Quick start
 
 ```bash
 cd your-project
 oar init --lang en --profile generic
-oar propose add-combat --capability combat --visual
+oar domain list
 
-# Complete proposal.md, design.md, tasks.md, and specs/combat/spec.md.
-oar validate add-combat
-oar status add-combat
+# Divide a feature into bounded, dependency-ordered changes.
+oar propose core-spec --capability combat --stream combat --scope "src/core/**"
+oar propose hit-feedback --capability combat --stream combat \
+  --depends-on core-spec --scope "src/combat/feedback/**" --visual
+oar graph                       # inspect streams, blockers, scope conflicts
 
-# For a visual change, attach actual inspected evidence.
-oar evidence add add-combat --type screenshot --path ./capture.png --description "Hit feedback at 60 FPS"
-oar evidence add add-combat --type log --path ./playtest.log --description "Unity playtest: no console errors"
+# Complete proposal.md, design.md, tasks.md, and specs/<capability>/spec.md.
+oar validate hit-feedback
+oar validate --all              # CI: every active change
+oar status hit-feedback --json
 
-oar archive add-combat
+# Attach actual inspected evidence required by the domain.
+oar evidence add hit-feedback --type screenshot --path ./capture.png --description "Hit feedback at 60 FPS"
+oar evidence add hit-feedback --type log --path ./playtest.log --description "Playtest log: no console errors"
+
+oar graph --strict              # CI: fail on scope conflicts or dependency problems
+oar archive hit-feedback --agent your-name
 oar history
+oar recover                     # only after an interrupted archive/history write
+oar doctor                      # diagnose drift, dependencies, and recovery state
 ```
+
+`propose` only creates templates; it does not turn them into approved requirements. Before implementation, fill `proposal.md`, `design.md`, every task in `tasks.md`, and the capability delta. `archive` requires all task checkboxes to be complete, but checking a box is still a human/agent attestation—not proof that tests ran.
+
+### Core concepts
+
+| Concept | Meaning |
+| --- | --- |
+| **Change package** | `agent-rule/<changes>/<id>/` with proposal, design, tasks, `change.json`, evidence, leases, and capability deltas. |
+| **Requirement delta** | `specs/<capability>/spec.md` with ADDED/MODIFIED/REMOVED requirements and scenarios, merged into the baseline only on archive. |
+| **Domain pack** | Declarative profile defining guidance and required evidence kinds. Built-in or project-local JSON. |
+| **Stream** | Workstream label used to group related changes for coordination and reporting. |
+| **Scope** | Relative paths/globs a change owns. `oar graph` flags overlaps between independent changes. |
+| **Dependency** | Another change that must be archived before this change may archive. |
+| **Evidence** | Files copied into the change with SHA-256, classified as primary or verification evidence. |
+| **Lease** | Time-limited task ownership for parallel agents. Leases coordinate; they do not prove correctness. |
+
+## Domain packs
+
+A domain pack declares how a kind of work is verified. `init --profile` accepts any built-in or project-local pack; individual changes may override it with `propose --profile`.
+
+| Pack | Category | Primary evidence | Verification evidence | Always required |
+| --- | --- | --- | --- | --- |
+| `generic` | software | screenshot, video | log, build | no |
+| `software` | software | screenshot, video | log, build | no |
+| `web` | software | screenshot, video | log, build | no |
+| `docs` | docs | document, screenshot | log | no |
+| `game` | game | screenshot, video | log, build | no |
+| `unity` / `godot` / `ue5` | game | screenshot, video | log, build | no |
+| `blender` | dcc | render, screenshot, video | log, build | **yes** |
+| `art` | art | screenshot, render, video | log, document | **yes** |
+| `animation` | art | video, render | log | **yes** |
+| `audio` | media | audio | log | **yes** |
+| `film` | media | video, render | log | **yes** |
+| `ui` | software | screenshot, video | log, build | **yes** |
+| `qa` | software | document, screenshot | log | **yes** |
+
+“Always required” means evidence is enforced even if `--visual` is not passed—appropriate for Blender, art, animation, audio, film, UI, and QA work.
+
+### Custom domain packs
+
+Create `agent-rule/domains/<name>.json`, then activate it:
+
+```json
+{
+  "name": "tabletop",
+  "label": "Tabletop / board game",
+  "category": "game",
+  "description": "Rules, cards, and print-and-play assets.",
+  "evidence": {
+    "primary": ["document", "screenshot"],
+    "verify": ["log"],
+    "always": true
+  },
+  "guidance": "Record print size, component list, and rulebook version.",
+  "design_hints": ["Component list", "Print resolution", "Playtest matrix"]
+}
+```
+
+```bash
+oar domain add ./tabletop.json     # validate and copy into agent-rule/domains/
+oar domain list
+oar domain show tabletop
+oar domain use tabletop            # update project.json (project.md is untouched)
+```
+
+Supported evidence types are `screenshot`, `video`, `log`, `build`, `render`, `model`, `audio`, and `document`. Categories are `software`, `game`, `dcc`, `art`, `media`, `docs`, and `custom`.
+
+## Divide and conquer
+
+OAR models parallelism explicitly instead of hoping agents do not collide:
+
+1. **Divide by stream and capability** — one change per independently verifiable outcome.
+2. **Declare file ownership** — `--scope` accepts comma-separated relative paths or globs.
+3. **Order merges with dependencies** — `--depends-on a,b`; `archive` refuses while a dependency is still active.
+4. **Inspect the graph before parallel work** — `oar graph` shows streams, task progress, `blocked-by`, cycles, and overlapping scopes.
+5. **Coordinate execution with leases** — `oar claim` / `oar complete` keep agents off each other's tasks.
+
+```bash
+oar propose ui-shell --capability ui --stream ui --scope "src/ui/**"
+oar propose ui-theme --capability ui --stream ui \
+  --depends-on ui-shell --scope "src/ui/theme/**"
+oar graph --strict
+```
+
+Scope conflict detection is a conservative prefix/glob heuristic: `src/ui/**` conflicts with `src/ui/theme/**`, and exact patterns conflict. It is a planning aid, not a filesystem sandbox. `archive` enforces dependency order; `validate` rejects unknown dependencies, self-dependencies, and cycles.
+
+### CI recipe
+
+Commit `agent-rule/project.json`, `project.md`, specs, active/archived changes, history (if desired), and generated entry-point files. Do not commit `.oar-lock/` directories. Then run:
+
+```bash
+oar sync --check
+oar validate --all
+oar graph --strict
+oar doctor
+```
+
+Run these from the repository root or a subdirectory; OAR discovers the project by walking upward. Archive merges should be reviewed in the same Git change as the implementation.
 
 `oar init` detects the system language when `--lang` is omitted. Supported values are `en`, `zh-CN`, `zh-TW`, `ja`, and `ko`. `OAR_LANG` overrides detection.
 
@@ -66,9 +292,10 @@ Do not rename these directories independently. Agents should resolve them throug
 ## Parallel agent protocol
 
 ```bash
+oar graph --strict
 oar workflow add-combat --type team,loop
 oar claim add-combat 1.1 --agent alpha --ttl 30m
-oar context add-combat --agent alpha --task 1.1
+oar context add-combat --agent alpha --task 1.1   # includes stream/deps/scope
 
 # Work only on the assigned scope and verify the result.
 oar complete add-combat 1.1 --agent alpha
@@ -81,27 +308,69 @@ Leases prevent two active claims on the same task. Expired leases can be taken o
 
 For multiple clones/worktrees, commit and merge specification changes like any other project files. Do not assume a lease in one clone is visible in another.
 
-## Game projects
+## Evidence and multimodal workflows
 
-Use `--profile unity`, `--profile godot`, or `--profile ue5` during `init`. Profiles add engine-specific verification guidance.
+Evidence is classified by kind, not by product:
 
-A `--visual` change must include:
+| Kind | Typical use |
+| --- | --- |
+| `screenshot` | UI state, viewport, art review, QA evidence |
+| `video` | gameplay, animation, interaction flow, cinematics |
+| `render` | Blender/3D final or preview render, frame sequence |
+| `model` | exported `.blend`/`.fbx`/`.gltf`/asset bundle under review |
+| `audio` | SFX, music, voice, mix reference |
+| `document` | art brief, QA report, test plan, print specification |
+| `log` | console output, render log, playtest/QA execution log |
+| `build` | engine build, package, export, or CI artifact summary |
 
-- at least one `screenshot` or `video`;
-- at least one `log` or `build`.
+Examples:
 
-`validate` verifies that evidence files exist and their SHA-256 hashes match. `context` instructs agents to inspect visual evidence and read logs; if an agent cannot view images/video, it must say so and request multimodal or human verification rather than claiming success.
+```bash
+# Blender: always requires a render/screenshot/video plus log/build.
+oar propose sculpt-helmet --profile blender --capability assets \
+  --stream characters --scope "assets/characters/helmet/**"
+oar evidence add sculpt-helmet --type render --path ./helmet.png --description "Final render, 128 samples"
+oar evidence add sculpt-helmet --type log --path ./render.log --description "Blender 4.x Cycles render log"
 
-Evidence hashing detects accidental modification or missing files; it does not prove that a screenshot is authentic or that tests passed. Review evidence and use CI for reproducible verification.
+# Art review: always requires visual evidence plus review notes or a QA log.
+oar propose ui-pass --profile art --capability ui-art --scope "art/ui/**"
+oar evidence add ui-pass --type screenshot --path ./menu.png --description "Reviewed 1440p menu"
+oar evidence add ui-pass --type document --path ./review.md --description "Art review notes and revisions"
 
-## Rule synchronization
+# Audio: always requires the audio file plus an import/mix log.
+oar propose sword-sfx --profile audio --capability audio --scope "audio/sfx/**"
+oar evidence add sword-sfx --type audio --path ./sword.wav --description "Final SFX, -14 LUFS"
+oar evidence add sword-sfx --type log --path ./import.log --description "Engine import and mix log"
+```
+
+`validate` verifies evidence files exist and their SHA-256 hashes match, and enforces the domain's primary/verification lists. `context` tells agents to inspect the actual medium; if an agent cannot view images/video/audio/render output, it must state that limitation and request human or multimodal verification rather than claiming success.
+
+Hashing detects accidental modification or missing files. It does not prove a screenshot is authentic, that a render is final, or that tests passed. Review evidence and use CI for reproducible verification.
+
+## Agent consistency
+
+`oar sync` writes the same managed block to every supported entry file:
+
+| Agent | File |
+| --- | --- |
+| **Codex (highest priority)** | `AGENTS.md` |
+| OpenCode | `AGENTS.md` (also reads `CLAUDE.md` as fallback) |
+| Claude Code | `CLAUDE.md` |
+| WorkBuddy / CodeBuddy | `CODEBUDDY.md` and `.codebuddy/rules/oar.md` |
+| Gemini CLI | `GEMINI.md` |
+| Aider | `CONVENTIONS.md` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/oar.mdc` (`alwaysApply: true`) |
+| Trae | `.trae/rules/oar.md` |
+| Windsurf | `.windsurf/rules/oar.md` (`trigger: always_on`) |
 
 ```bash
 oar sync --check   # CI / pre-handoff drift check
 oar sync           # repair managed blocks
+oar doctor         # combined drift + dependency + recovery diagnosis
 ```
 
-Only content between `<!-- OAR:BEGIN ... -->` and `<!-- OAR:END -->` is replaced. Your own instructions outside those markers are preserved. `project.md` is team-authored and is never overwritten by `sync`.
+Only content between `<!-- OAR:BEGIN ... -->` and `<!-- OAR:END -->` is replaced. Your own instructions outside those markers are preserved. `project.md` is team-authored and is never overwritten by `sync`. Entry files are generated guidance, not a guarantee that a vendor tool loads them; confirm your agent's discovery rules and version.
 
 Add this to CI after running tests:
 
@@ -115,18 +384,22 @@ Run `oar help` for the full local command list.
 
 | Command | Purpose |
 | --- | --- |
-| `init [--global]` | Create project/global configuration and directories |
-| `propose <id> --capability <name> [--visual]` | Create a change from templates |
-| `status [id] [--json]` | List changes or task progress |
+| `init [--global] [--profile <domain>]` | Create project/global configuration and directories |
+| `domain list/show/add/use` | Inspect built-in/custom domain packs and switch the project domain |
+| `propose <id> --capability <name>` | Create a change; supports `--profile`, `--visual`, `--stream`, `--depends-on`, `--scope` |
+| `status [id] [--json]` | List changes or task progress; JSON includes domain, stream, dependencies, and scope |
+| `graph [--json] [--strict]` | Show workstreams, blocked-by dependencies, cycles, and scope conflicts |
 | `show <id>` | Show proposal, design, and tasks |
-| `validate <id>` | Check required files, requirements, tasks, and evidence |
-| `archive <id>` | Merge deltas, archive the change, append history |
-| `history [--limit N]` | Show recent local history events |
+| `validate <id>` / `validate --all` | Check one or all active changes, dependencies, requirements, tasks, and evidence |
+| `archive <id>` | Merge deltas, archive the change, append history; refuses active dependencies |
+| `history [--limit N]` | Replay pending events and show recent history |
+| `recover` | Finish/roll back interrupted archives and replay pending history |
 | `evidence add/list` | Copy, checksum, and list evidence |
 | `claim/release/complete/next` | Coordinate task ownership |
-| `context <id>` | Build scoped agent context with global/project rules |
+| `context <id>` | Build scoped context with global/project rules, boundaries, and evidence policy |
 | `workflow <id> --type team,loop` | Add collaboration protocols |
-| `sync [--check]` | Update or verify agent entry-point blocks |
+| `sync [--check]` | Update or verify every agent entry-point block |
+| `doctor [--json] [--strict]` | Diagnose drift, dependency problems, pending history, and interrupted archives |
 
 ## Repository layout
 
@@ -134,8 +407,9 @@ Run `oar help` for the full local command list.
 cmd/oar/                 CLI entry point
 internal/cli/            Argument parsing and command output
 internal/config/         Language, paths, and project config
+internal/domain/         Built-in and project-local domain packs
 internal/spec/           Requirement delta parsing and merging
-internal/change/         Tasks, evidence, leases, archive, history
+internal/change/         Tasks, evidence, leases, graph, archive, history
 internal/sync/           Managed agent entry-point blocks
 internal/templates/      Change and workflow templates
 website/                 Static bilingual official website and docs
@@ -144,20 +418,25 @@ website/                 Static bilingual official website and docs
 ## Development
 
 ```bash
-go test ./... -count=1
-go vet ./...
-go build ./cmd/oar
+CGO_ENABLED=0 go test ./... -count=1
+CGO_ENABLED=0 go vet ./...
+CGO_ENABLED=0 go build ./cmd/oar
 ```
+
+Go 1.22+ is supported; the author's verified environment is Go 1.27.4 with `CGO_ENABLED=0`.
 
 The website needs no npm install or build step. Serve `website/` with any static HTTP server.
 
 ## Scope and limitations
 
 - Requirement parsing uses exact `## ADDED Requirements`, `## MODIFIED Requirements`, and `## REMOVED Requirements` sections with `### Requirement:` and `#### Scenario:` entries. Duplicate sections, duplicate names and unknown non-empty sections are rejected.
-- Archiving merges named requirements into `agent-rule/<specs>/<capability>/spec.md` while preserving following H2 sections. A project-level lock serializes archives and baseline writes use atomic replacement. Multi-capability archive is not a single filesystem transaction: if a later write fails, earlier merged baselines may remain and the active change is not moved. Inspect the error before retrying.
-- Leases and evidence writes use locks for agents sharing one `agent-rule` directory; they are not distributed consensus, sandboxing, or agent process supervision. History writes that fail are retained in `history-pending.jsonl` and replayed by `oar history`.
+- Archiving merges named requirements into `agent-rule/<specs>/<capability>/spec.md` while preserving following H2 sections. A project-level lock serializes archives and baseline writes use atomic replacement. A recovery journal stores original baseline bytes and merged hashes. Ordinary failures before the directory rename restore all capabilities; after a crash, `oar recover` rolls back only unchanged merged baselines or completes an already-moved archive. If a baseline was manually edited after the crash, recovery stops rather than overwriting it. This is crash recovery for a local directory, not a multi-directory filesystem transaction or power-loss durability guarantee; commit/sync through Git for team recovery.
+- Leases and evidence writes use locks for agents sharing one `agent-rule` directory; they are not distributed consensus, sandboxing, or agent process supervision. History writes that fail are retained in `history-pending.jsonl` and replayed by `oar history`. Archive history events carry stable IDs to avoid duplicate replay. An incomplete final JSON line is preserved in a `.incomplete-*` quarantine file before new appends; structurally complete but semantically invalid JSON still requires review.
+- Domain packs and evidence policies are declarative. `oar` enforces file presence, required kinds, and SHA-256, but it cannot judge whether a render is good, whether art direction was followed, or whether a playtest was representative.
+- Scope conflict detection is a conservative prefix/glob heuristic over declared metadata. It does not parse build graphs or lock the filesystem. Use it as a planning gate, not a sandbox.
+- `depends_on` orders archive/merge. It does not block an agent from starting exploratory work; `oar graph` exposes active blockers and `archive` enforces them.
+- Agent entry files follow each vendor's documented discovery mechanism as of this release. Vendors can change precedence or filenames; `oar doctor` checks OAR-managed drift, not vendor behavior.
 - The CLI does not provide accounts, cloud sync, telemetry, or a model gateway.
-- No claim of official deep integration with every AI coding tool. Supported targets are the documented Markdown rule entry points.
 
 ## License
 

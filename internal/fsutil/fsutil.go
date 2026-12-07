@@ -1,11 +1,20 @@
 package fsutil
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 )
+
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
+
+// TrimBOM removes a leading UTF-8 byte-order mark. Windows PowerShell 5 writes
+// one when using `Set-Content -Encoding utf8`, including for JSON files.
+func TrimBOM(data []byte) []byte {
+	return bytes.TrimPrefix(data, utf8BOM)
+}
 
 func WriteFile(path, content string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

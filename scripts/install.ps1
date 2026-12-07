@@ -1,0 +1,87 @@
+#Requires -Version 5.1
+[CmdletBinding()]
+param(
+    [string]$Version = $(if ($env:OAR_VERSION) { $env:OAR_VERSION } else { 'v0.2.0' }),
+    [string]$InstallDir = $(if ($env:OAR_INSTALL_DIR) { $env:OAR_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\oar' }),
+    [string]$GithubPrefix = $(if ($env:OAR_GITHUB_PREFIX) { $env:OAR_GITHUB_PREFIX } else { '' }),
+    [string]$ReleaseBaseUrl = $(if ($env:OAR_RELEASE_BASE_URL) { $env:OAR_RELEASE_BASE_URL } else { '' }),
+    [string]$ArchiveFile = $(if ($env:OAR_ARCHIVE_FILE) { $env:OAR_ARCHIVE_FILE } else { '' }),
+    [string]$ChecksumsFile = $(if ($env:OAR_CHECKSUMS_FILE) { $env:OAR_CHECKSUMS_FILE } else { '' })
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = 'neko233-com/OpenAgentRule'
+$target = 'windows_amd64'
+if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $target = 'windows_arm64' }
+if ($Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$') {
+    throw "Invalid version '$Version'. Expected a release such as v0.2.0."
+}
+$asset = "oar_${Version}_${target}.zip"
+$baseUrl = "https://github.com/$repo/releases/download/$Version"
+if ($ReleaseBaseUrl) {
+    $baseUrl = $ReleaseBaseUrl.TrimEnd('/')
+    if ($baseUrl -notmatch '^https?://') { throw 'OAR_RELEASE_BASE_URL must be an http(s) URL.' }
+} elseif ($GithubPrefix) {
+    $prefix = $GithubPrefix.TrimEnd('/')
+    if ($prefix -notmatch '^https?://') { throw 'OAR_GITHUB_PREFIX must be an http(s) URL prefix.' }
+    $baseUrl = "$prefix/$baseUrl"
+}
+
+function Download-File([string]$Url, [string]$Destination) {
+    Write-Host "Downloading $Url"
+    Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing -TimeoutSec 120
+}
+
+$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("oar-install-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $temp -Force | Out-Null
+try {
+    $archive = Join-Path $temp $asset
+    $checksums = Join-Path $temp 'checksums.txt'
+    if ($ArchiveFile) {
+        if (-not (Test-Path -LiteralPath $ArchiveFile -PathType Leaf)) { throw "Archive not found: $ArchiveFile" }
+        Copy-Item -LiteralPath $ArchiveFile -Destination $archive
+    } else {
+        Download-File "$baseUrl/$asset" $archive
+    }
+    if ($ChecksumsFile) {
+        if (-not (Test-Path -LiteralPath $ChecksumsFile -PathType Leaf)) { throw "Checksums file not found: $ChecksumsFile" }
+        Copy-Item -LiteralPath $ChecksumsFile -Destination $checksums
+    } else {
+        Download-File "$baseUrl/checksums.txt" $checksums
+    }
+    $expectedLine = Get-Content -LiteralPath $checksums | Where-Object {
+        $parts = $_.Trim() -split '\s+', 2
+        $parts.Count -eq 2 -and $parts[1].Trim().TrimStart('*') -eq $asset
+    } | Select-Object -First 1
+    if (-not $expectedLine) { throw "No SHA-256 entry for $asset in checksums.txt." }
+    $expected = (($expectedLine.Trim() -split '\s+')[0]).ToLowerInvariant()
+    $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {
+        throw "SHA-256 verification failed for $asset. Expected $expected, got $actual. Do not run the installer again until the download source is trusted."
+    }
+    Write-Host "SHA-256 verified: $actual"
+
+    Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $temp 'unpacked') -Force
+    $binary = Get-ChildItem -LiteralPath (Join-Path $temp 'unpacked') -Recurse -Filter 'oar.exe' | Select-Object -First 1
+    if (-not $binary) { throw 'Release archive does not contain oar.exe.' }
+    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    $destination = Join-Path $InstallDir 'oar.exe'
+    Copy-Item -LiteralPath $binary.FullName -Destination $destination -Force
+    & $destination --version
+    Write-Host "Installed oar to $destination"
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $pathEntries = if ($userPath) { $userPath -split ';' } else { @() }
+    if ($pathEntries -notcontains $InstallDir) {
+        Write-Host "Add this directory to your user PATH if needed: $InstallDir"
+        Write-Host "PowerShell: `$env:Path = '$InstallDir;' + `$env:Path"
+    }
+} catch {
+    Write-Error $_
+    Write-Host 'Alternatives:'
+    Write-Host '  1. Retry with the official URL by unsetting OAR_GITHUB_PREFIX.'
+    Write-Host '  2. Use Go proxy: $env:GOPROXY = "https://goproxy.cn,direct"; go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest'
+    Write-Host '  3. Download and verify the release archive on another machine, then use -ArchiveFile and -ChecksumsFile with local trusted files.'
+    exit 1
+} finally {
+    Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+}

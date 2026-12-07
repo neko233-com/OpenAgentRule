@@ -121,6 +121,8 @@ p, h1, h2, h3, h4 { margin-top: 0; }
 .copy-button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: 0 0 auto; border-radius: 7px; border: 1px solid #ffffff16; background: #ffffff0a; color: #c5cce0; cursor: pointer; }
 .copy-button:hover { background: #ffffff16; color: white; }
 .copy-button svg { width: 15px; height: 15px; }
+.hero-install-alt { margin: 11px 0 0; font-size: 12px; }
+.hero-install-alt a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
 .hero-notes { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; font-size: 12px; color: var(--muted); }
 .hero-notes span { display: inline-flex; align-items: center; gap: 6px; }
 .hero-notes svg { width: 14px; height: 14px; color: var(--teal); }
@@ -367,6 +369,11 @@ p, h1, h2, h3, h4 { margin-top: 0; }
 .doc-section p code, .doc-section li code, .doc-section td code { font: .88em var(--mono); color: var(--accent-dark); background: var(--accent-soft); border-radius: 4px; padding: 2px 5px; overflow-wrap: anywhere; }
 .doc-section pre { background: var(--code-bg); color: #d7deed; border: 1px solid #29324a; border-radius: 10px; padding: 19px 20px; overflow-x: auto; font: 11.5px/1.85 var(--mono); margin: 16px 0; position: relative; }
 .doc-section pre code { font: inherit; }
+.doc-disclosure { margin: 20px 0; border: 1px solid var(--line); border-radius: 10px; background: #f8faff; overflow: hidden; }
+.doc-disclosure summary { cursor: pointer; padding: 15px 18px; font-size: 13px; font-weight: 600; color: var(--accent-dark); }
+.doc-disclosure[open] summary { border-bottom: 1px solid var(--line); }
+.doc-disclosure-body { padding: 4px 18px 14px; }
+.doc-disclosure-body pre { margin: 14px 0; }
 .doc-callout { display: grid; grid-template-columns: 22px 1fr; gap: 11px; background: #f2f5fc; border: 1px solid #dfe5f0; border-left: 3px solid var(--accent); border-radius: 8px; padding: 15px 17px; margin: 20px 0; }
 .doc-callout.warning { border-left-color: var(--orange); background: #fff8f3; border-color: #f1dfd4; }
 .doc-callout svg { width: 17px; height: 17px; color: var(--accent); margin-top: 3px; }

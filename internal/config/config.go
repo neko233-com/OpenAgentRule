@@ -8,6 +8,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/neko233-com/OpenAgentRule/internal/domain"
+	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
 )
 
 const (
@@ -90,17 +93,8 @@ func validateDirs(_ string, dirs Dirs) error {
 	return nil
 }
 
-func ValidProfile(profile string) error {
-	switch profile {
-	case "generic", "unity", "godot", "ue5":
-		return nil
-	default:
-		return fmt.Errorf("unsupported profile %q (choose generic, unity, godot or ue5)", profile)
-	}
-}
-
 func Save(root string, p Project) error {
-	if err := ValidProfile(p.Profile); err != nil {
+	if _, err := domain.Resolve(root, p.Profile); err != nil {
 		return err
 	}
 	if err := validateDirs(root, p.Dirs); err != nil {
@@ -137,7 +131,7 @@ func loadDirect(root, configDir string, global bool) (*Project, error) {
 		return nil, fmt.Errorf("not an OpenAgentRule project (run `oar init`): %w", err)
 	}
 	var p Project
-	if err := json.Unmarshal(data, &p); err != nil {
+	if err := json.Unmarshal(fsutil.TrimBOM(data), &p); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", filepath.Join(root, DirName, ConfigFile), err)
 	}
 	if p.Version != FormatVersion {
@@ -149,7 +143,7 @@ func loadDirect(root, configDir string, global bool) (*Project, error) {
 	if err := validateDirs(configDir, p.Dirs); err != nil {
 		return nil, err
 	}
-	if err := ValidProfile(p.Profile); err != nil {
+	if _, err := domain.Resolve(configDir, p.Profile); err != nil {
 		return nil, err
 	}
 	p.Root = root

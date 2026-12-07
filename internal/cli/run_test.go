@@ -123,6 +123,231 @@ func TestInitProposeEvidenceArchiveAndHistory(t *testing.T) {
 	}
 }
 
+func TestProposeGraphDomainAndJSONStatus(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	t.Setenv("OAR_LANG", "en")
+	if code, _, errOut := runCLI(t, root, "init"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "base-work", "--capability", "core", "--stream", "core", "--scope", "src/core/**"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "ui-work", "--capability", "ui", "--stream", "ui", "--scope", "src/core/ui/**"); code != 0 {
+		t.Fatal(errOut)
+	}
+	var statuses []struct {
+		ID        string   `json:"id"`
+		Stream    string   `json:"stream"`
+		DependsOn []string `json:"depends_on"`
+		Scope     []string `json:"scope"`
+	}
+	code, out, errOut := runCLI(t, root, "status", "--json")
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	if err := json.Unmarshal([]byte(out), &statuses); err != nil {
+		t.Fatalf("status JSON: %v\n%s", err, out)
+	}
+	if len(statuses) != 2 || statuses[1].Stream != "ui" || len(statuses[1].Scope) != 1 {
+		t.Fatalf("unexpected status payload: %#v", statuses)
+	}
+	var graph struct {
+		Changes []struct {
+			ID        string   `json:"id"`
+			BlockedBy []string `json:"blocked_by"`
+		} `json:"changes"`
+		Conflicts []struct {
+			Change string `json:"change"`
+			Other  string `json:"other"`
+		} `json:"conflicts"`
+		Problems []string `json:"problems"`
+	}
+	code, out, errOut = runCLI(t, root, "graph", "--json")
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	if err := json.Unmarshal([]byte(out), &graph); err != nil {
+		t.Fatalf("graph JSON: %v\n%s", err, out)
+	}
+	if len(graph.Conflicts) != 1 {
+		t.Fatalf("expected one scope conflict: %s", out)
+	}
+	if code, _, _ := runCLI(t, root, "graph", "--strict"); code == 0 {
+		t.Fatal("graph --strict should fail on scope conflict")
+	}
+
+	code, out, errOut = runCLI(t, root, "domain", "list", "--json")
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	var domains []struct {
+		Name   string `json:"name"`
+		Origin string `json:"origin"`
+	}
+	if err := json.Unmarshal([]byte(out), &domains); err != nil {
+		t.Fatalf("domain JSON: %v\n%s", err, out)
+	}
+	var blender, tabletop bool
+	for _, item := range domains {
+		if item.Name == "blender" && item.Origin == "builtin" {
+			blender = true
+		}
+	}
+	if !blender {
+		t.Fatalf("blender missing from domain list: %s", out)
+	}
+	code, out, errOut = runCLI(t, root, "domain", "show", "blender")
+	if code != 0 || !strings.Contains(out, "render") {
+		t.Fatalf("domain show blender: %d %s %s", code, out, errOut)
+	}
+
+	custom := filepath.Join(t.TempDir(), "tabletop.json")
+	payload := `{"name":"tabletop","label":"Tabletop","category":"game","description":"Cards and boards","evidence":{"primary":["document"],"verify":["log"],"always":true}}`
+	// PowerShell 5 -Encoding utf8 writes a BOM; the CLI must accept it.
+	if err := os.WriteFile(custom, []byte("\ufeff"+payload), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errOut := runCLI(t, root, "domain", "add", custom); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "domain", "use", "tabletop"); code != 0 {
+		t.Fatal(errOut)
+	}
+	configBytes, err := os.ReadFile(filepath.Join(root, "agent-rule", "project.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(configBytes), `"profile": "tabletop"`) {
+		t.Fatalf("project profile was not updated:\n%s", configBytes)
+	}
+	code, out, errOut = runCLI(t, root, "domain", "list", "--json")
+	if code != 0 {
+		t.Fatal(errOut)
+	}
+	if err := json.Unmarshal([]byte(out), &domains); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range domains {
+		if item.Name == "tabletop" && item.Origin == "project" {
+			tabletop = true
+		}
+	}
+	if !tabletop {
+		t.Fatalf("custom domain missing: %s", out)
+	}
+	if code, _, _ := runCLI(t, root, "domain", "use", "missing-domain"); code == 0 {
+		t.Fatal("unknown domain was accepted")
+	}
+}
+
+func TestDoctorReportsAgentDriftAndStrictConflicts(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	t.Setenv("OAR_LANG", "en")
+	if code, _, errOut := runCLI(t, root, "init"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, out, errOut := runCLI(t, root, "doctor"); code != 0 {
+		t.Fatalf("fresh project should be healthy: %d %s %s", code, out, errOut)
+	}
+	agentsPath := filepath.Join(root, "AGENTS.md")
+	data, err := os.ReadFile(agentsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := strings.Replace(string(data), "oar graph", "old graph command", 1)
+	if err := os.WriteFile(agentsPath, []byte(stale), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := runCLI(t, root, "doctor", "--json")
+	if code == 0 || !strings.Contains(out, "agent_drift") {
+		t.Fatalf("doctor should report agent drift: %d %s", code, out)
+	}
+	if code, _, errOut := runCLI(t, root, "sync"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "a", "--capability", "core", "--scope", "src/**"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "b", "--capability", "core", "--scope", "src/ui/**"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "doctor", "--strict"); code == 0 {
+		t.Fatalf("strict doctor should fail on scope conflict: %s", errOut)
+	}
+}
+
+func TestVersionCommandReportsVersion(t *testing.T) {
+	code, out, errOut := runCLI(t, ".", "--version")
+	if code != 0 {
+		t.Fatalf("version failed: %s", errOut)
+	}
+	if !strings.HasPrefix(out, "oar ") || strings.TrimSpace(out) == "oar" {
+		t.Fatalf("unexpected version output: %q", out)
+	}
+}
+
+func TestValidateAcceptsUTF8BOMFromPowerShell(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	t.Setenv("OAR_LANG", "en")
+	if code, _, errOut := runCLI(t, root, "init"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "bom-change", "--capability", "core"); code != 0 {
+		t.Fatal(errOut)
+	}
+	dir := filepath.Join(root, "agent-rule", "changes", "bom-change")
+	tasks := []byte("\ufeff- [x] 1.1 Done with BOM\r\n")
+	if err := os.WriteFile(filepath.Join(dir, "tasks.md"), tasks, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	delta := []byte("\ufeff## ADDED Requirements\r\n\r\n### Requirement: BOM behavior\r\n\r\nThe system MUST accept BOM.\r\n\r\n#### Scenario: UTF-8 BOM\r\n- WHEN parsed\r\n- THEN it works\r\n")
+	if err := os.WriteFile(filepath.Join(dir, "specs", "core", "spec.md"), delta, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errOut := runCLI(t, root, "validate", "bom-change"); code != 0 {
+		t.Fatalf("BOM validation failed: %d %s %s", code, out, errOut)
+	}
+}
+
+func TestValidateAllAndJSONStatus(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	t.Setenv("OAR_LANG", "en")
+	if code, _, errOut := runCLI(t, root, "init"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "valid-one", "--capability", "core"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if code, _, errOut := runCLI(t, root, "propose", "broken-one", "--capability", "core"); code != 0 {
+		t.Fatal(errOut)
+	}
+	if err := os.WriteFile(filepath.Join(root, "agent-rule", "changes", "broken-one", "tasks.md"), []byte("no stable task\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut := runCLI(t, root, "validate", "--all")
+	if code == 0 || !strings.Contains(errOut, "broken-one") || !strings.Contains(out, "valid-one") {
+		t.Fatalf("validate --all should report successes and failures: code=%d out=%s err=%s", code, out, errOut)
+	}
+	code, out, errOut = runCLI(t, root, "status", "--json")
+	if code != 0 {
+		t.Fatalf("status --json: %d %s", code, errOut)
+	}
+	var statuses []map[string]any
+	if err := json.Unmarshal([]byte(out), &statuses); err != nil {
+		t.Fatalf("status list is not a JSON array: %v\n%s", err, out)
+	}
+	if len(statuses) != 2 || statuses[0]["id"] != "broken-one" {
+		t.Fatalf("unexpected status list: %#v", statuses)
+	}
+	if code, _, errOut = runCLI(t, root, "validate", "valid-one"); code != 0 {
+		t.Fatal(errOut)
+	}
+}
+
 func TestClaimLeaseAndContext(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
@@ -203,8 +428,8 @@ func TestSyncPreservesUserContentAndDetectsDrift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(updated), "Use conventional commits.") || !strings.Contains(string(updated), "oar propose") {
-		t.Fatalf("sync did not preserve custom content and restore block:\n%s", updated)
+	if !strings.Contains(string(updated), "Use conventional commits.") || !strings.Contains(string(updated), "oar validate --all") || !strings.Contains(string(updated), "oar recover") {
+		t.Fatalf("sync did not preserve custom content and restore current commands:\n%s", updated)
 	}
 	cursor, err := os.ReadFile(filepath.Join(root, ".cursor", "rules", "oar.mdc"))
 	if err != nil {
