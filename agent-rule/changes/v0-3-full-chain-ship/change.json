@@ -1,0 +1,14 @@
+{
+  "id": "v0-3-full-chain-ship",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "stream": "core",
+  "scope": [
+    "internal/**",
+    "cmd/**",
+    "scripts/**",
+    "agent-rule/**"
+  ],
+  "created_at": "2026-12-08T02:15:53.3699557Z"
+}

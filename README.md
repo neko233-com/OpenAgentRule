@@ -164,6 +164,26 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` supplies the expected hashes; it does not make an untrusted checksum file trustworthy. Without Go or a prebuilt binary, the alternative is to vendor the source and build with `CGO_ENABLED=0 go build ./cmd/oar` in a controlled build environment.
 
+### Self-update
+
+The first command you run after installing checks for a newer release and installs it if one exists; the check then runs at most once a day. It writes one line to stderr, never changes stdout, and applies on the next invocation.
+
+```bash
+oar upgrade --check   # report only
+oar upgrade           # install the latest release now
+oar upgrade --force   # reinstall even when versions match
+```
+
+Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are raced, so the fastest reachable one wins.
+
+| Variable | Effect |
+| --- | --- |
+| `OAR_NO_UPDATE=1` | Disable the automatic check |
+| `OAR_UPDATE_MIRRORS` | Comma-separated prefixes, `off` for direct GitHub only |
+| `OAR_UPDATE_REPO` | Use a fork's releases (`owner/repo`) |
+
+CI environments and `dev` builds never self-replace, and an updater that is not named `oar`/`oar.exe` refuses to touch the file.
+
 ## Quick start
 
 ```bash
@@ -420,6 +440,7 @@ Run `oar help` for the full local command list.
 | `workflow <id> --type team,loop` | Add collaboration protocols |
 | `sync [--check]` | Update or verify every agent entry-point block |
 | `doctor [--json] [--strict]` | Diagnose drift, dependency problems, pending history, and interrupted archives |
+| `upgrade [--check] [--force]` | Update the installed binary to the latest release |
 
 ## Repository layout
 

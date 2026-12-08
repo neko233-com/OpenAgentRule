@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
 	oarSync "github.com/neko233-com/OpenAgentRule/internal/sync"
 	"github.com/neko233-com/OpenAgentRule/internal/templates"
+	"github.com/neko233-com/OpenAgentRule/internal/update"
 )
 
 var version = "dev"
@@ -36,7 +38,12 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	var err error
+	if command != "upgrade" {
+		maybeSelfUpdate(command, stderr)
+	}
 	switch command {
+	case "upgrade":
+		err = runUpgrade(rest, stdout)
 	case "init":
 		err = runInit(cwd, rest, stdout)
 	case "propose":
@@ -107,8 +114,43 @@ func displayedVersion() string {
 	return "dev"
 }
 
-func newFlags(name string) *flag.FlagSet {
-	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+// maybeSelfUpdate keeps the installed binary current without slowing normal
+// commands: one bounded check per day, silent failures, writes only to stderr so
+// machine-readable stdout is untouched.
+func maybeSelfUpdate(command string, stderr io.Writer) {
+	if command == "" || strings.HasPrefix(command, "-") {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	update.AutoCheck(ctx, update.Options{
+		Repo:    update.RepoFromEnv(),
+		Mirrors: update.MirrorsFromEnv(),
+		Version: displayedVersion(),
+		Out:     stderr,
+	})
+}
+
+func runUpgrade(args []string, out io.Writer) error {
+	flags := newFlags("upgrade")
+	checkOnly := flags.Bool("check", false, "report whether a newer release exists")
+	force := flags.Bool("force", false, "reinstall the latest release even when versions match")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	return update.Run(ctx, update.Options{
+		Repo:      update.RepoFromEnv(),
+		Mirrors:   update.MirrorsFromEnv(),
+		Version:   displayedVersion(),
+		CheckOnly: *checkOnly,
+		Force:     *force,
+		Out:       out,
+	})
+}
+
+func newFlags(name string) *flag.FlagSet {	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	return flags
 }
@@ -1173,6 +1215,11 @@ Parallel agents:
   next <id> --agent <name>
   context <id> [--agent <name>] [--task <id>]
   workflow <id> --type team,loop
+
+Self-update:
+  upgrade [--check] [--force]            Update this binary to the latest release
+                                         Auto-check runs once a day on first use;
+                                         set OAR_NO_UPDATE=1 to disable it
 
 Get started:
   cd your-project
