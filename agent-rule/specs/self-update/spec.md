@@ -25,42 +25,56 @@ self-update behavior and requirements.
 - **WHEN** a second command runs within the same 24-hour window
 - **THEN** no network request is made
 
-### Requirement: Verified, fastest-route downloads
+### Requirement: Policy decides, not every command
 
-The updater MUST verify the archive SHA-256 from the release `checksums.txt` before replacing the binary, MUST abort without modifying the installed binary on mismatch, and MUST choose among configured mirrors by measured latency.
+The updater MUST expose its decision as `(enabled, should_check, reason)` through `update.Decide`, and MUST refuse to check when the environment is CI, the build is `dev`, the binary is not named `oar`/`oar.exe`, the last check is under 24 hours old, or a failed attempt is under 10 minutes old.
 
-#### Scenario: Corrupt or truncated archive
+#### Scenario: Agent asks before spending a download
 
-- **WHEN** the downloaded archive does not match the published checksum
-- **THEN** the update fails with the expected and actual digests and the installed binary is unchanged
-
-#### Scenario: Direct GitHub is slow
-
-- **WHEN** a configured mirror responds faster than `github.com`
-- **THEN** the archive is fetched through that mirror first and the fallback order follows measured latency
-
-### Requirement: Bounded and interruptible checks
-
-An automatic check MUST NOT delay a command, MUST write only to stderr, MUST throttle failed attempts, and MUST be disabled by `OAR_NO_UPDATE=1` or a CI environment.
+- **WHEN** an agent runs `oar upgrade --check --json`
+- **THEN** it receives `{current, latest, update_available, reason}` and decides whether to call `oar upgrade`
 
 #### Scenario: CI run
 
 - **WHEN** `CI` is set in the environment
-- **THEN** no staging process is spawned and no staged release is installed
+- **THEN** the policy reports `ci environment` and no staging process is spawned
 
 #### Scenario: Network keeps failing
 
 - **WHEN** staging fails
-- **THEN** the next attempt is at least 10 minutes away instead of running on every command
+- **THEN** the policy reports `retry window` for the next 10 minutes instead of retrying on every command
 
-#### Scenario: Unsigned local build
+### Requirement: No bundled TLS stack
 
-- **WHEN** the running binary is not named `oar`/`oar.exe`, or reports version `dev`
-- **THEN** automatic replacement is refused
+The binary MUST NOT link `crypto/tls` or `net/http`. HTTPS MUST be delegated to a system downloader (`curl`, then `wget`, then PowerShell on Windows), and the release MUST publish raw per-platform binaries next to the archives so the updater needs no archive decoder.
+
+#### Scenario: No downloader installed
+
+- **WHEN** none of `curl`, `wget`, or PowerShell resolves on `PATH`
+- **THEN** the update fails with an explicit message naming the missing tools and the installed binary is unchanged
+
+#### Scenario: Legacy release without raw assets
+
+- **WHEN** the target release has no `checksums.txt` entry for the raw binary
+- **THEN** the update aborts before downloading and the installed binary is unchanged
+
+### Requirement: Verified downloads
+
+The updater MUST verify the downloaded binary's SHA-256 from the release `checksums.txt` before staging, MUST verify it again before replacing the installed binary, and MUST abort without modifying the installed binary on mismatch.
+
+#### Scenario: Corrupt or truncated download
+
+- **WHEN** the downloaded bytes do not match the published checksum
+- **THEN** the staged file is deleted, the error names the expected and actual digests, and the installed binary is unchanged
+
+#### Scenario: Direct GitHub is blocked
+
+- **WHEN** the direct route fails
+- **THEN** configured mirror prefixes are tried in order until one returns a verifiable file
 
 ### Requirement: Manual control
 
-The CLI MUST provide `oar upgrade [--check] [--force]` to inspect or force the update explicitly, and MUST honour `OAR_UPDATE_REPO` and `OAR_UPDATE_MIRRORS`.
+The CLI MUST provide `oar upgrade [--check] [--json] [--force]` to inspect or force the update explicitly, and MUST honour `OAR_UPDATE_REPO`, `OAR_UPDATE_MIRRORS`, `OAR_NO_UPDATE=1`, and `OAR_UPDATE_POLICY=off`.
 
 #### Scenario: Checking without changing the binary
 

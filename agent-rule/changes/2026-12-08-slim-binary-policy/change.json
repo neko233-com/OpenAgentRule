@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-08-slim-binary-policy",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "internal/update/**"
+  ],
+  "created_at": "2026-12-08T03:15:02.1631127Z"
+}

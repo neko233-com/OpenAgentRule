@@ -134,10 +134,11 @@ func runUpgrade(args []string, out io.Writer) error {
 	flags := newFlags("upgrade")
 	checkOnly := flags.Bool("check", false, "report whether a newer release exists")
 	force := flags.Bool("force", false, "reinstall the latest release even when versions match")
+	asJSON := flags.Bool("json", false, "machine-readable output for agent-side decisions")
 	if err := parse(flags, args); err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	return update.Run(ctx, update.Options{
 		Repo:      update.RepoFromEnv(),
@@ -145,6 +146,7 @@ func runUpgrade(args []string, out io.Writer) error {
 		Version:   displayedVersion(),
 		CheckOnly: *checkOnly,
 		Force:     *force,
+		JSON:      *asJSON,
 		Out:       out,
 	})
 }
@@ -1389,7 +1391,7 @@ Parallel agents:
   workflow <id> --type team,loop
 
 Self-update:
-  upgrade [--check] [--force]            Update this binary to the latest release
+  upgrade [--check] [--json] [--force]   Update this binary; --json for agent decisions
                                          Auto-check runs once a day on first use;
                                          set OAR_NO_UPDATE=1 to disable it
 
@@ -1403,3 +1405,4 @@ Get started:
 Project configuration is stored in agent-rule/project.json.
 `)
 }
+

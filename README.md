@@ -11,7 +11,7 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 ## Why OAR
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
-- **Single Go binary** for Windows, macOS, and Linux — about 5.93 MB (`-s -w`, `CGO_ENABLED=0`), 2.54 MB as the Windows download; no npm, Node, Python, or runtime package manager.
+- **Single Go binary** for Windows, macOS, and Linux — about 3.8 MB (`-s -w`, `CGO_ENABLED=0`); no npm, Node, Python, runtime package manager, or bundled TLS stack.
 - **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
@@ -170,19 +170,25 @@ sh install-oar.sh
 
 ### Self-update
 
-The first command you run after installing starts a background check; the check then runs at most once a day. A newer release is downloaded and verified in a detached process, so the command you ran never waits, and the staged release is installed the next time `oar` starts. Nothing is printed to stdout.
+The first command you run after installing asks the update policy whether a check is due; a successful check keeps the answer for 24 hours. A newer release is downloaded and verified in a detached process, so the command you ran never waits, and the staged release is installed the next time `oar` starts. Nothing is printed to stdout.
 
 ```bash
-oar upgrade --check   # report only
-oar upgrade           # install the latest release now
-oar upgrade --force   # reinstall even when versions match
+oar upgrade --check         # report only
+oar upgrade --check --json  # {current, latest, update_available, reason} for agent decisions
+oar upgrade                 # install the latest release now
+oar upgrade --force         # reinstall even when versions match
 ```
 
-Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are raced, so the fastest reachable one wins. Failed attempts retry after 10 minutes, not on every command.
+`--check --json` is the hook for agent-side decisions: the agent reads `update_available` and `reason`, then decides whether to spend a download now or leave it to the background path. The policy itself refuses to check in CI, on `dev` builds, when the binary is not named `oar`, inside the 24-hour window, and during the 10-minute retry cooldown after a failure.
+
+Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are tried in order. Failed attempts retry after 10 minutes, not on every command.
+
+oar links no TLS stack of its own: HTTPS is delegated to `curl`, `wget`, or (on Windows) PowerShell, whichever is present first. curl ships with Windows 10+, macOS, and most Linux distributions; if none exists, `oar upgrade` says so instead of failing silently. This is what keeps the binary near 3 MB instead of 6 MB.
 
 | Variable | Effect |
 | --- | --- |
 | `OAR_NO_UPDATE=1` | Disable the automatic check |
+| `OAR_UPDATE_POLICY=off` | Same, by policy name |
 | `OAR_UPDATE_MIRRORS` | Comma-separated prefixes, `off` for direct GitHub only |
 | `OAR_UPDATE_REPO` | Use a fork's releases (`owner/repo`) |
 
@@ -466,7 +472,7 @@ Run `oar help` for the full local command list.
 | `workflow <id> --type team,loop` | Add collaboration protocols |
 | `sync [--check]` | Update or verify every agent entry-point block |
 | `doctor [--json] [--strict]` | Diagnose drift, dependency problems, pending history, and interrupted archives |
-| `upgrade [--check] [--force]` | Update the installed binary to the latest release |
+| `upgrade [--check] [--json] [--force]` | Inspect or install the latest release; `--json` for agent decisions |
 | `ship <id> [--fast] [--from <step>] [--dry-run] [--json]` | Run the project's `ship.steps` chain and record evidence |
 
 ## Repository layout
@@ -509,3 +515,4 @@ The website needs no npm install or build step. Serve `website/` with any static
 ## License
 
 MIT. See [LICENSE](LICENSE).
+

@@ -1,13 +1,12 @@
 package update
 
 import (
-	"archive/tar"
-	"archive/zip"
-	"compress/gzip"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -46,25 +45,25 @@ func TestIsNewerIgnoresDevBuilds(t *testing.T) {
 	}
 }
 
-func TestAssetNameMatchesReleaseWorkflow(t *testing.T) {
-	if got := AssetName("v0.2.1", "windows", "amd64"); got != "oar_v0.2.1_windows_amd64.zip" {
+func TestAssetNameIsRawBinary(t *testing.T) {
+	if got := AssetName("v0.2.1", "windows", "amd64"); got != "oar_v0.2.1_windows_amd64.exe" {
 		t.Fatalf("windows asset=%q", got)
 	}
-	if got := AssetName("v0.2.1", "linux", "arm64"); got != "oar_v0.2.1_linux_arm64.tar.gz" {
+	if got := AssetName("v0.2.1", "linux", "arm64"); got != "oar_v0.2.1_linux_arm64" {
 		t.Fatalf("linux asset=%q", got)
 	}
 }
 
 func TestChecksumFor(t *testing.T) {
-	const checksums = "aaaa  oar_0.2.1_linux_amd64.tar.gz\nBBBB  *oar_0.2.1_windows_amd64.zip\n"
-	got, err := ChecksumFor(checksums, "oar_0.2.1_windows_amd64.zip")
+	const checksums = "aaaa  oar_v0.2.1_linux_amd64\nBBBB  *oar_v0.2.1_windows_amd64.exe\n"
+	got, err := ChecksumFor(checksums, "oar_v0.2.1_windows_amd64.exe")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != "bbbb" {
 		t.Fatalf("checksum=%q", got)
 	}
-	if _, err := ChecksumFor(checksums, "missing.zip"); err == nil {
+	if _, err := ChecksumFor(checksums, "missing.exe"); err == nil {
 		t.Fatal("expected missing checksum error")
 	}
 }
@@ -75,77 +74,52 @@ func TestMirrorsFromEnv(t *testing.T) {
 	if len(mirrors) != 2 || mirrors[0] != "https://a.example/" || mirrors[1] != "https://b.example/" {
 		t.Fatalf("mirrors=%#v", mirrors)
 	}
-}
-
-func TestExtractBinaryFromZip(t *testing.T) {
-	dir := t.TempDir()
-	target := "oar.exe"
-	archive := filepath.Join(dir, "release.zip")
-	file, err := os.Create(archive)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writer := zip.NewWriter(file)
-	entry, err := writer.Create("oar_0.2.1_windows_amd64/" + target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := entry.Write([]byte("binary-payload")); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	file.Close()
-
-	out, err := ExtractBinary(archive, target, dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	payload, err := os.ReadFile(out)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(payload) != "binary-payload" {
-		t.Fatalf("payload=%q", payload)
+	t.Setenv("OAR_UPDATE_MIRRORS", "off")
+	if mirrors := MirrorsFromEnv(); len(mirrors) != 1 || mirrors[0] != "" {
+		t.Fatalf("off must mean direct only: %#v", mirrors)
 	}
 }
 
-func TestExtractBinaryFromTarGz(t *testing.T) {
-	dir := t.TempDir()
-	target := "oar"
-	archive := filepath.Join(dir, "release.tar.gz")
-	file, err := os.Create(archive)
-	if err != nil {
-		t.Fatal(err)
+func TestMirrorURLsPrefixEveryCandidate(t *testing.T) {
+	urls := mirrorURLs([]string{"", "https://ghfast.top/"}, "https://github.com/x")
+	want := []string{"https://github.com/x", "https://ghfast.top/https://github.com/x"}
+	if len(urls) != len(want) {
+		t.Fatalf("urls=%#v", urls)
 	}
-	gz := gzip.NewWriter(file)
-	writer := tar.NewWriter(gz)
-	payload := []byte("binary-payload")
-	if err := writer.WriteHeader(&tar.Header{Name: "oar_0.2.1_linux_amd64/" + target, Mode: 0o755, Size: int64(len(payload)), Typeflag: tar.TypeReg}); err != nil {
-		t.Fatal(err)
+	for i := range want {
+		if urls[i] != want[i] {
+			t.Fatalf("urls[%d]=%q want %q", i, urls[i], want[i])
+		}
 	}
-	if _, err := writer.Write(payload); err != nil {
-		t.Fatal(err)
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := gz.Close(); err != nil {
-		t.Fatal(err)
-	}
-	file.Close()
+}
 
-	out, err := ExtractBinary(archive, target, dir)
+func TestChecksumSurvivesRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "asset")
+	if err := os.WriteFile(path, []byte("binary-payload"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	digest, err := SHA256File(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(out)
+	again, err := SHA256File(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != "binary-payload" {
-		t.Fatalf("payload=%q", got)
+	if digest != again || len(digest) != 64 {
+		t.Fatalf("digest=%q again=%q", digest, again)
+	}
+	other := filepath.Join(dir, "asset2")
+	if err := os.WriteFile(other, []byte("other-payload"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	otherDigest, err := SHA256File(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if otherDigest == digest {
+		t.Fatal("different content must hash differently")
 	}
 }
 
@@ -174,29 +148,125 @@ func TestReplaceExecutableSwapsInPlace(t *testing.T) {
 	}
 }
 
-func TestAutoTargetRefusesDevBuildsAndDisabledUpdates(t *testing.T) {
-	if exe, ok := autoTarget("dev"); ok {
-		t.Fatalf("dev build must not be auto-replaced: %q", exe)
+func TestDecideRefusesUnmanagedContexts(t *testing.T) {
+	if policy := Decide("dev"); policy.ShouldCheck {
+		t.Fatalf("dev build must not check: %#v", policy)
 	}
 	t.Setenv("OAR_NO_UPDATE", "1")
-	if exe, ok := autoTarget("v0.2.1"); ok {
-		t.Fatalf("OAR_NO_UPDATE must disable replacement: %q", exe)
+	if policy := Decide("v0.2.1"); policy.ShouldCheck || policy.Enabled {
+		t.Fatalf("OAR_NO_UPDATE must disable checks: %#v", policy)
+	}
+	t.Setenv("OAR_NO_UPDATE", "")
+	t.Setenv("OAR_UPDATE_POLICY", "off")
+	if policy := Decide("v0.2.1"); policy.ShouldCheck {
+		t.Fatalf("OAR_UPDATE_POLICY=off must disable checks: %#v", policy)
+	}
+	t.Setenv("OAR_UPDATE_POLICY", "")
+	t.Setenv("CI", "true")
+	if policy := Decide("v0.2.1"); policy.ShouldCheck {
+		t.Fatalf("CI must not check: %#v", policy)
 	}
 }
 
-func TestAutoTargetRefusesForeignBinaryName(t *testing.T) {
-	// The test binary is not named oar, which is exactly the case that must be
-	// refused even when the version looks upgradeable.
-	if exe, ok := autoTarget("v0.2.1"); ok {
-		t.Fatalf("foreign binary must not be replaced: %q", exe)
+func TestDecideRefusesForeignBinaryName(t *testing.T) {
+	t.Setenv("CI", "")
+	// The test binary is not named oar: nothing may be replaced, and the reason
+	// must say why instead of silently doing nothing.
+	policy := Decide("v0.2.1")
+	if policy.ShouldCheck {
+		t.Fatalf("foreign binary must not check: %#v", policy)
+	}
+	if policy.Version != "0.2.1" {
+		t.Fatalf("version=%q", policy.Version)
+	}
+	if policy.Reason == "" {
+		t.Fatal("a policy decision must explain itself")
+	}
+}
+
+func TestStageAndApplyFromLocalRelease(t *testing.T) {
+	client, err := systemDownloader()
+	if err != nil {
+		t.Skip("no system downloader:", err)
+	}
+	if client.name == "powershell" {
+		t.Skip("powershell cannot read file:// URLs")
+	}
+	root := t.TempDir()
+	const tag = "v9.9.9"
+	dir := filepath.Join(root, tag)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	asset := AssetName(tag, runtime.GOOS, runtime.GOARCH)
+	payload := []byte("fake-binary-payload")
+	assetPath := filepath.Join(dir, asset)
+	if err := os.WriteFile(assetPath, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	digest, err := SHA256File(assetPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(digest+"  "+asset+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
+
+	base := "file:///" + strings.TrimPrefix(filepath.ToSlash(root), "/")
+	if _, err := stageRelease(context.Background(), base, tag, []string{""}, io.Discard); err != nil {
+		t.Fatalf("stageRelease: %v", err)
+	}
+
+	install := t.TempDir()
+	exe := filepath.Join(install, "oar.exe")
+	if err := os.WriteFile(exe, []byte("old-binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	applyPending(exe, "0.1.0", io.Discard)
+	got, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(payload) {
+		t.Fatalf("installed payload=%q", got)
+	}
+}
+
+func TestStageRejectsCorruptPayload(t *testing.T) {
+	client, err := systemDownloader()
+	if err != nil || client.name == "powershell" {
+		t.Skip("no file:// capable downloader")
+	}
+	root := t.TempDir()
+	const tag = "v9.9.8"
+	dir := filepath.Join(root, tag)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	asset := AssetName(tag, runtime.GOOS, runtime.GOARCH)
+	if err := os.WriteFile(filepath.Join(dir, asset), []byte("tampered"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const bogus = "0000000000000000000000000000000000000000000000000000000000000000"
+	if err := os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(bogus+"  "+asset+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
+
+	base := "file:///" + strings.TrimPrefix(filepath.ToSlash(root), "/")
+	if _, err := stageRelease(context.Background(), base, tag, []string{""}, io.Discard); err == nil {
+		t.Fatal("checksum mismatch must abort the stage")
 	}
 }
 
 func TestApplyStagedIgnoresMissingPending(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	// No refused/unresolvable executable here: the call must be a no-op rather
-	// than panic when nothing is staged.
 	ApplyStaged("dev", io.Discard)
 }
 
