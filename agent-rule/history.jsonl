@@ -39,3 +39,7 @@
 {"id":"a036c2889ea14e899a6a31de5a1fbbe4","time":"2026-12-08T02:56:25.438814Z","action":"proposed","change":"release-v0-3-0","details":"release"}
 {"id":"7b0421a8e08c8e6d19f575e8f37c8f30","time":"2026-12-08T02:57:21.5786479Z","action":"completed-task","change":"release-v0-3-0","agent":"ship","details":"2.1"}
 {"id":"c9331c126f31f33333c63a9c69404e5a","time":"2026-12-08T02:57:21.7719345Z","action":"archived","change":"release-v0-3-0","agent":"ship","details":"2026-12-08-release-v0-3-0"}
+{"id":"d8dd968953d2b8783db38b5f44566ac8","time":"2026-12-08T03:00:17.1179254Z","action":"proposed","change":"fix-v0-3-0-metrics","details":"release"}
+{"id":"0a39cd7b187c3910011f9f5e6ac6925d","time":"2026-12-08T03:00:30.9334997Z","action":"completed-task","change":"fix-v0-3-0-metrics","agent":"agent","details":"1.1"}
+{"id":"a487ae65fa39f9f08092f2a3a3b176ed","time":"2026-12-08T03:00:31.0980817Z","action":"completed-task","change":"fix-v0-3-0-metrics","agent":"agent","details":"2.1"}
+{"id":"39d0d97017357d36d29681abcf4f29a8","time":"2026-12-08T03:00:31.3138639Z","action":"archived","change":"fix-v0-3-0-metrics","agent":"agent","details":"2026-12-08-fix-v0-3-0-metrics"}

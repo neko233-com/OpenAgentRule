@@ -1,0 +1,11 @@
+{
+  "id": "fix-v0-3-0-metrics",
+  "capability": "release",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "README.md",
+    "website/**"
+  ],
+  "created_at": "2026-12-08T03:00:17.0594707Z"
+}

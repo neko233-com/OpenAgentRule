@@ -11,8 +11,8 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 ## Why OAR
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
-- **Single Go binary** for Windows, macOS, and Linux — about 2.6 MB (`-s -w`, `CGO_ENABLED=0`), no npm, Node, Python, or runtime package manager.
-- **Fast where it matters**: roughly 30 ms per command, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
+- **Single Go binary** for Windows, macOS, and Linux — about 5.93 MB (`-s -w`, `CGO_ENABLED=0`), 2.54 MB as the Windows download; no npm, Node, Python, or runtime package manager.
+- **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
 - **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
