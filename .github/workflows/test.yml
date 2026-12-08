@@ -20,11 +20,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - run: go test ./... -count=1
       - run: go vet ./...
       - name: Race detector
         if: matrix.os == 'ubuntu-latest'
+        env:
+          CGO_ENABLED: "1"
         run: go test -race ./... -count=1
       - name: Coverage gate (70%)
         if: matrix.os == 'ubuntu-latest'
@@ -50,7 +52,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Build a local Windows release asset
         shell: pwsh
         run: |
@@ -89,7 +91,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Build oar from this checkout
         run: |
           go build -o "$RUNNER_TEMP/oar" ./cmd/oar
@@ -108,7 +110,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Build a local release asset
         run: |
           set -euo pipefail
