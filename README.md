@@ -2,19 +2,23 @@
 
 **One rule system for every agent, every teammate, and every domain.**
 
-OpenAgentRule (`oar`) is a specification-driven development CLI built around one idea: every agent and every discipline should work from the same explicit, reviewable change model. Game production, Blender/3D, art review, animation, audio, film, UI/UX, QA, documentation, and ordinary software all use the same change, evidence, and coordination model.
+OpenAgentRule (`oar`) is a generic, specification-driven development CLI. It keeps one explicit, reviewable change model — a task or requirement delta, bounded workstreams, acceptance evidence, an archive — for any repository, agent, or teammate.
+
+Domain is a configuration detail, not the premise. Software, web, docs, data, and multimodal work such as games, Blender/3D, animation, audio, film, art review, and UI/QA all use the same model; the pack only decides which evidence counts.
 
 It is a local, Git-friendly coordination layer—not a hosted agent orchestrator. It does not call model APIs or execute agents for you.
 
 ## Why OAR
 
-- **Single Go binary** for Windows, macOS, and Linux. No npm, Node, Python, or runtime package manager required. Release builds use `CGO_ENABLED=0`.
+- **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
+- **Single Go binary** for Windows, macOS, and Linux — about 2.6 MB (`-s -w`, `CGO_ENABLED=0`), no npm, Node, Python, or runtime package manager.
+- **Fast where it matters**: roughly 30 ms per command, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
 - **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
 - **Fast by default, formal when needed**: `oar start` creates only tasks + a short capability delta; `--full` adds proposal/design for complex work. `oar done` validates, completes tasks, and archives in one step.
 - **Soft requirement schema**: requirement names are merge keys. Bare requirement notes are accepted; scenarios and MUST/SHALL improve review but are not a paperwork gate. ADDED/MODIFIED upsert by name.
-- **Multimodal evidence**: screenshots, video, renders, models, audio, documents, logs, and builds are copied into the change and checksummed, with domain-specific primary/verification rules.
+- **Multimodal evidence, cheap to carry**: screenshots, video, renders, models, audio, documents, logs, and builds are copied, checksummed, and classified—so a game or 3D repo gets real acceptance proof without making every command heavy.
 - **Parallel agents**: atomic task leases with TTL, scoped context that includes stream/dependency/scope boundaries, completion/release/next-task commands, and team/loop workflow templates.
 - **Language-independent paths**: each teammate can use English, Simplified/Traditional Chinese, Japanese, or Korean directory names while sharing stable logical keys.
 
@@ -43,7 +47,7 @@ Invoke-WebRequest -UseBasicParsing `
   https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
   -OutFile .\install-oar.ps1
 notepad .\install-oar.ps1
-.\install-oar.ps1 -Version v0.2.1
+.\install-oar.ps1 -Version v0.3.0
 oar --version
 ```
 
@@ -61,7 +65,7 @@ oar --version
 
 The default directory is `~/.local/bin`. Set `OAR_INSTALL_DIR` to change it.
 
-The installers download a release archive and `checksums.txt`, verify SHA-256 **before** copying the binary, and refuse to install on a mismatch. They do not modify shell profiles. The scripts select Windows amd64/arm64, Linux amd64/arm64, and macOS amd64/arm64. The default is the current stable release, `v0.2.1`.
+The installers download a release archive and `checksums.txt`, verify SHA-256 **before** copying the binary, and refuse to install on a mismatch. They do not modify shell profiles. The scripts select Windows amd64/arm64, Linux amd64/arm64, and macOS amd64/arm64. The default is the current stable release, `v0.3.0`.
 
 ### Go
 
@@ -94,11 +98,11 @@ go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
 
 ### Manual download and checksum verification
 
-If you cannot download or execute the installer script, download the correct archive from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases) and unpack it manually. Replace `v0.2.1` with the version you intend to install and verify the asset name.
+If you cannot download or execute the installer script, download the correct archive from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases) and unpack it manually. Replace `v0.3.0` with the version you intend to install and verify the asset name.
 
 ```powershell
 # Example for Windows amd64; run in the directory containing the downloaded files.
-$version = 'v0.2.1'
+$version = 'v0.3.0'
 $asset = "oar_${version}_windows_amd64.zip"
 $line = Get-Content .\checksums.txt | Where-Object {
   $parts = $_.Trim() -split '\s+', 2
@@ -113,8 +117,8 @@ Expand-Archive .\$asset -DestinationPath .\oar-unpacked
 
 ```bash
 # Example for Linux amd64; use the matching asset for your OS/architecture.
-grep '  oar_v0.2.1_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
-tar -xzf oar_v0.2.1_linux_amd64.tar.gz
+grep '  oar_v0.3.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+tar -xzf oar_v0.3.0_linux_amd64.tar.gz
 ```
 
 The Release workflow publishes Windows/Linux/macOS archives for amd64 and arm64 plus `checksums.txt`.
@@ -125,22 +129,22 @@ If GitHub release downloads are unavailable, an HTTPS reverse-proxy prefix may b
 # Example only: public prefixes are third-party services, not OAR mirrors or guarantees.
 # gh-proxy.com returned checksums.txt in one probe on 2026-12-07; availability varies.
 # Confirm the current service and your organization's policy before use.
-OAR_GITHUB_PREFIX='https://gh-proxy.com/' OAR_VERSION=v0.2.1 sh install-oar.sh
+OAR_GITHUB_PREFIX='https://gh-proxy.com/' OAR_VERSION=v0.3.0 sh install-oar.sh
 ```
 
 ```powershell
 $env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
-.\install-oar.ps1 -Version v0.2.1
+.\install-oar.ps1 -Version v0.3.0
 ```
 
 If a prefix fails, retry the official URL or another independently administered source; do not keep switching proxies blindly. Enterprise teams can host the six archives and `checksums.txt` internally:
 
 ```bash
-OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.2.1' sh install-oar.sh
+OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.3.0' sh install-oar.sh
 ```
 
 ```powershell
-.\install-oar.ps1 -Version v0.2.1 -ReleaseBaseUrl 'https://artifacts.example.com/oar/v0.2.1'
+.\install-oar.ps1 -Version v0.3.0 -ReleaseBaseUrl 'https://artifacts.example.com/oar/v0.3.0'
 ```
 
 ### Offline / air-gapped installation
@@ -151,14 +155,14 @@ OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.2.1' sh install-oar.s
 4. Run the installer with the local archive and checksum file, or manually unpack and place `oar`/`oar.exe` on PATH.
 
 ```bash
-OAR_ARCHIVE_FILE=/path/to/oar_v0.2.1_linux_amd64.tar.gz \
+OAR_ARCHIVE_FILE=/path/to/oar_v0.3.0_linux_amd64.tar.gz \
 OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
 sh install-oar.sh
 ```
 
 ```powershell
-.\install-oar.ps1 -Version v0.2.1 `
-  -ArchiveFile C:\path\to\oar_v0.2.1_windows_amd64.zip `
+.\install-oar.ps1 -Version v0.3.0 `
+  -ArchiveFile C:\path\to\oar_v0.3.0_windows_amd64.zip `
   -ChecksumsFile C:\path\to\trusted\checksums.txt
 ```
 

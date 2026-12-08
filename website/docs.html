@@ -35,7 +35,7 @@
 <div class="mobile-menu" id="mobile-menu" hidden><nav aria-label="Mobile navigation"><a href="index.html#workflow" data-en="Workflow">工作流</a><a href="index.html#agents" data-en="Parallel agents">并行协作</a><a href="index.html#domains" data-en="Domains">通用领域</a><a href="index.html#compare" data-en="Why OAR">为什么 OAR</a><a href="docs.html" data-en="Documentation">文档</a></nav></div>
 
 <section class="docs-hero">
-  <div class="container"><span class="eyebrow">OPENAGENTRULE / HANDBOOK</span><h1 data-en="Everything OAR does, in one place.">OAR 的完整手册：<br>领域、分治、证据与恢复。</h1><p data-en="This reference covers the v0.2.1 CLI: domain packs, divide-and-conquer planning, multimodal evidence, parallel agent leases, agent entry synchronization, crash recovery, and the limits of each guarantee.">本页覆盖 v0.2.1 CLI：领域包、分而治之、多模态证据、并行租约、Agent 入口同步、崩溃恢复，以及每项能力真实的边界。</p></div>
+  <div class="container"><span class="eyebrow">OPENAGENTRULE / HANDBOOK</span><h1 data-en="Everything OAR does, in one place.">OAR 的完整手册：<br>领域、分治、证据与恢复。</h1><p data-en="This reference covers the v0.3.0 CLI: domain packs, divide-and-conquer planning, multimodal evidence, parallel agent leases, agent entry synchronization, crash recovery, and the limits of each guarantee.">本页覆盖 v0.3.0 CLI：领域包、分而治之、多模态证据、并行租约、Agent 入口同步、崩溃恢复，以及每项能力真实的边界。</p></div>
 </section>
 
 <div class="container docs-layout">
@@ -69,7 +69,7 @@ Invoke-WebRequest -UseBasicParsing `
   https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
   -OutFile .\install-oar.ps1
 notepad .\install-oar.ps1
-.\install-oar.ps1 -Version v0.2.1
+.\install-oar.ps1 -Version v0.3.0
 oar --version</code></pre>
       <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/blob/main/scripts/install.ps1" target="_blank" rel="noreferrer" data-en="Inspect install.ps1 on GitHub →">在 GitHub 查看 install.ps1 →</a></p>
       <p data-en="The default destination is `%LOCALAPPDATA%\Programs\oar`. The script does not change execution policy or user PATH. If your organization blocks unsigned scripts, manually download the archive instead of weakening policy.">默认安装到 `%LOCALAPPDATA%\Programs\oar`，不会修改执行策略或用户 PATH。若组织禁止未签名脚本，请手动下载并解压，不要为安装而全局放宽执行策略。</p>
@@ -100,28 +100,28 @@ go env -w CGO_ENABLED=0</code></pre>
           <pre><code># Example only; one probe reached gh-proxy.com on 2026-12-07.
 # Availability varies; confirm current status and company policy.
 OAR_GITHUB_PREFIX='https://gh-proxy.com/' \
-OAR_VERSION=v0.2.1 sh install-oar.sh
+OAR_VERSION=v0.3.0 sh install-oar.sh
 
 # Enterprise artifact directory containing the asset and checksums.txt:
-OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.2.1' \
+OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.3.0' \
   sh install-oar.sh
 
 # Fully offline: verify and copy both files from a trusted machine.
-OAR_ARCHIVE_FILE=/path/to/oar_v0.2.1_linux_amd64.tar.gz \
+OAR_ARCHIVE_FILE=/path/to/oar_v0.3.0_linux_amd64.tar.gz \
 OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
   sh install-oar.sh</code></pre>
           <pre><code># PowerShell accelerated prefix
 $env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
-.\install-oar.ps1 -Version v0.2.1
+.\install-oar.ps1 -Version v0.3.0
 
 # Fully offline PowerShell
-.\install-oar.ps1 -Version v0.2.1 `
-  -ArchiveFile C:\path\to\oar_v0.2.1_windows_amd64.zip `
+.\install-oar.ps1 -Version v0.3.0 `
+  -ArchiveFile C:\path\to\oar_v0.3.0_windows_amd64.zip `
   -ChecksumsFile C:\path\to\trusted\checksums.txt</code></pre>
           <p data-en="`OAR_RELEASE_BASE_URL` replaces the complete release download base URL. `OAR_ARCHIVE_FILE` and `-ArchiveFile` use a local archive. `OAR_CHECKSUMS_FILE` and `-ChecksumsFile` use a local expected-hash file. If a proxy fails, switch deliberately to official, internal or offline media rather than blindly trying many services.">`OAR_RELEASE_BASE_URL` 直接替换完整的 Release 下载目录；`OAR_ARCHIVE_FILE` / `-ArchiveFile` 使用本地压缩包；`OAR_CHECKSUMS_FILE` / `-ChecksumsFile` 使用本地预期哈希文件。加速地址失败时，应有明确地切换到官方、企业制品库或离线介质，而不是盲目轮换大量服务。</p>
           <h3 data-en="Manual verification without a script">不使用脚本的手动校验</h3>
           <pre><code># Windows amd64, in the directory containing the downloaded files.
-$asset = 'oar_v0.2.1_windows_amd64.zip'
+$asset = 'oar_v0.3.0_windows_amd64.zip'
 $line = Get-Content .\checksums.txt | Where-Object {
   $parts = $_.Trim() -split '\s+', 2
   $parts.Count -eq 2 -and $parts[1].Trim().TrimStart('*') -eq $asset
@@ -132,11 +132,11 @@ $actual = (Get-FileHash .\$asset -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "SHA-256 mismatch" }
 Expand-Archive .\$asset -DestinationPath .\oar-unpacked</code></pre>
           <pre><code># Linux amd64; use the exact asset name for your platform.
-grep '  oar_v0.2.1_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
-tar -xzf oar_v0.2.1_linux_amd64.tar.gz</code></pre>
+grep '  oar_v0.3.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+tar -xzf oar_v0.3.0_linux_amd64.tar.gz</code></pre>
         </div>
       </details>
-      <div class="doc-callout"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v5M10 6.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="v0.2.1 introduces domain packs, divide-and-conquer metadata, oar graph, oar doctor, expanded agent entry files, and new evidence kinds. Projects created with v0.1.0 keep working; their profile names resolve to built-in packs.">v0.2.1 引入领域包、分治元数据、`oar graph`、`oar doctor`、扩展 Agent 入口和新证据类型。v0.1.0 创建的项目仍可使用，原 profile 名称会解析为内置领域包。</p></div>
+      <div class="doc-callout"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v5M10 6.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="v0.3.0 introduces domain packs, divide-and-conquer metadata, oar graph, oar doctor, expanded agent entry files, and new evidence kinds. Projects created with v0.1.0 keep working; their profile names resolve to built-in packs.">v0.3.0 引入领域包、分治元数据、`oar graph`、`oar doctor`、扩展 Agent 入口和新证据类型。v0.1.0 创建的项目仍可使用，原 profile 名称会解析为内置领域包。</p></div>
       <div class="doc-callout"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v5M10 6.2v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><p data-en="This repository uses OAR on itself: `agent-rule/project.json` points to the in-repo specifications, changes and archive, and CI runs `oar sync --check`, `oar validate --all`, `oar graph --strict` and `oar doctor`. Treat it as a working example.">本仓库用 OAR 管理自身：`agent-rule/project.json` 指向仓库内的规范、变更与归档，CI 会运行 `oar sync --check`、`oar validate --all`、`oar graph --strict` 与 `oar doctor`。可直接作为落地示例。</p></div>
     </section>
 

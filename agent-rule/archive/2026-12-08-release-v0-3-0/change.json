@@ -1,0 +1,13 @@
+{
+  "id": "release-v0-3-0",
+  "capability": "release",
+  "profile": "software",
+  "visual": false,
+  "stream": "core",
+  "scope": [
+    "README.md",
+    "website/**",
+    "scripts/**"
+  ],
+  "created_at": "2026-12-08T02:56:25.3664537Z"
+}

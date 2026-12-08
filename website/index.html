@@ -6,7 +6,7 @@
   <title>OpenAgentRule — 让 Agent 团队遵守同一套规则</title>
   <meta name="description" content="Go 单文件规范驱动工具：通用领域包、分而治之、多模态证据、并行 Agent 与全 Agent 入口一致性。">
   <meta property="og:title" content="OpenAgentRule — One rule system for every agent and domain">
-  <meta property="og:description" content="Spec-driven development for every agent and every domain: games, Blender, art, animation, audio, UI, QA and software.">
+  <meta property="og:description" content="Spec-driven development for every agent and every domain: software, web, docs, data — and multimodal work such as games, Blender, art, animation, audio, film, UI and QA.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://neko233-com.github.io/OpenAgentRule/">
   <meta name="theme-color" content="#f4f6fb">
@@ -57,7 +57,7 @@
       <div class="hero-copy">
         <span class="eyebrow" data-en="Spec-driven · Domain-agnostic · Go binary">规范驱动 · 通用领域 · Go 单文件</span>
         <h1 data-en="One rule system for every agent and every domain.">让每个 Agent、每类工作，<br>共用<span class="accent-word">同一套规则</span>。</h1>
-        <p class="hero-lead" data-en="Games, Blender, art, animation, audio, film, UI, QA or software: OAR turns proposals, bounded workstreams and acceptance evidence into one Git-reviewable workflow—without Node.js or a cloud control plane.">游戏、Blender、美术、动画、音频、影视、UI、QA 或普通软件：OAR 把提案、有边界的并行工作流与验收证据沉淀为同一套可 Git 评审的流程，不依赖 Node.js，也不需要云端控制面。</p>
+        <p class="hero-lead" data-en="Software, web, docs, data — or multimodal work like games, Blender, art, animation, audio and film: OAR turns proposals, bounded workstreams and acceptance evidence into one Git-reviewable workflow, with no Node.js and no cloud control plane.">软件、Web、文档、数据，或游戏、Blender、美术、动画、音频、影视这类多模态工作：OAR 把提案、有边界的并行工作流与验收证据沉淀为同一套可 Git 评审的流程，不依赖 Node.js，也不需要云端控制面。</p>
         <div class="hero-actions">
           <a class="button button-primary" href="docs.html#quickstart"><span data-en="Start with the docs">查看快速开始</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <a class="button button-secondary" href="https://github.com/neko233-com/OpenAgentRule" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.2c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.29-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg><span data-en="View on GitHub">访问 GitHub</span></a>
@@ -251,6 +251,7 @@
           <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span data-en="Eight evidence kinds: screenshot, video, log, build, render, model, audio, document.">八种证据：截图、视频、日志、构建、渲染、模型、音频、文档。</span></li>
           <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span data-en="Each domain declares primary and verification evidence; files are copied with SHA-256.">每个领域声明主证据与验证证据；文件复制并计算 SHA-256。</span></li>
           <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span data-en="Context tells agents to inspect the actual medium; if unavailable, they must disclose it.">上下文要求 Agent 检查真实媒介；不具备能力时必须明确说明。</span></li>
+          <li><span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.8"/></svg></span><span data-en="Generic by default and light in practice: one ~2.6 MB binary, ~30 ms commands, no daemon, no network on the normal path.">默认通用、实际轻量：约 2.6 MB 单文件、单条命令约 30 ms，无守护进程，常规路径不联网。</span></li>
         </ul>
       </div>
     </div>

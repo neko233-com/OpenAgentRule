@@ -36,3 +36,6 @@
 {"id":"342989ab63dde97f32ffd7c4f713af88","time":"2026-12-07T15:55:23.3640289Z","action":"archived","change":"fast-lightweight-flow","agent":"dogfood","details":"2026-12-07-fast-lightweight-flow"}
 {"id":"8ec28995b4a75a50b61e7c1e78dcf4c5","time":"2026-12-08T02:15:53.4216438Z","action":"proposed","change":"v0-3-full-chain-ship","details":"self-update"}
 {"id":"4b2d98e4732b83d1a7afff912a79a205","time":"2026-12-08T02:39:55.9506362Z","action":"archived","change":"v0-3-full-chain-ship","agent":"agent","details":"2026-12-08-v0-3-full-chain-ship"}
+{"id":"a036c2889ea14e899a6a31de5a1fbbe4","time":"2026-12-08T02:56:25.438814Z","action":"proposed","change":"release-v0-3-0","details":"release"}
+{"id":"7b0421a8e08c8e6d19f575e8f37c8f30","time":"2026-12-08T02:57:21.5786479Z","action":"completed-task","change":"release-v0-3-0","agent":"ship","details":"2.1"}
+{"id":"c9331c126f31f33333c63a9c69404e5a","time":"2026-12-08T02:57:21.7719345Z","action":"archived","change":"release-v0-3-0","agent":"ship","details":"2026-12-08-release-v0-3-0"}
