@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-VERSION="${OAR_VERSION:-v0.3.0}"
+VERSION="${OAR_VERSION:-v0.3.1}"
 REPO="neko233-com/OpenAgentRule"
 INSTALL_DIR="${OAR_INSTALL_DIR:-$HOME/.local/bin}"
 GITHUB_PREFIX="${OAR_GITHUB_PREFIX:-}"
@@ -11,7 +11,7 @@ CHECKSUMS_FILE="${OAR_CHECKSUMS_FILE:-}"
 
 case "$VERSION" in
   v[0-9]*.[0-9]*.[0-9]*) ;;
-  *) echo "Invalid version: $VERSION (expected v0.3.0)" >&2; exit 1 ;;
+  *) echo "Invalid version: $VERSION (expected v0.3.1)" >&2; exit 1 ;;
 esac
 case "${VERSION#v}" in
   *[!0-9A-Za-z.\-]*) echo "Invalid version: $VERSION" >&2; exit 1 ;;
@@ -111,3 +111,4 @@ case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) echo "Add $INSTALL_DIR to PATH if needed: export PATH=\"$INSTALL_DIR:\$PATH\"" ;;
 esac
+

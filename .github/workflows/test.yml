@@ -59,30 +59,34 @@ jobs:
       - name: Build a local release asset
         run: |
           set -euo pipefail
-          name=oar_v0.2.1_linux_amd64
+          version="$(git describe --tags --abbrev=0)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          name="oar_${version}_linux_amd64"
           mkdir -p "dist/$name"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-            -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=v0.2.1" \
+            -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version}" \
             -o "dist/$name/oar" ./cmd/oar
           cp LICENSE "dist/$name/LICENSE"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           (cd dist && sha256sum "$name.tar.gz" > checksums.txt)
       - name: Install offline and verify
         env:
-          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_v0.2.1_linux_amd64.tar.gz
+          OAR_VERSION: ${{ env.VERSION }}
+          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_${{ env.VERSION }}_linux_amd64.tar.gz
           OAR_CHECKSUMS_FILE: ${{ github.workspace }}/dist/checksums.txt
           OAR_INSTALL_DIR: ${{ github.workspace }}/install
         run: |
           set -euo pipefail
           sh scripts/install.sh
-          "$OAR_INSTALL_DIR/oar" --version | grep -F 'v0.2.1'
+          "$OAR_INSTALL_DIR/oar" --version | grep -F "$VERSION"
       - name: Reject a bad checksum
         env:
-          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_v0.2.1_linux_amd64.tar.gz
+          OAR_VERSION: ${{ env.VERSION }}
+          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_${{ env.VERSION }}_linux_amd64.tar.gz
           OAR_INSTALL_DIR: ${{ github.workspace }}/must-not-install
         run: |
           set -euo pipefail
-          printf '0000000000000000000000000000000000000000000000000000000000000000  oar_v0.2.1_linux_amd64.tar.gz\n' > bad-checksums.txt
+          printf '0000000000000000000000000000000000000000000000000000000000000000  oar_%s_linux_amd64.tar.gz\n' "$VERSION" > bad-checksums.txt
           if OAR_CHECKSUMS_FILE="$PWD/bad-checksums.txt" sh scripts/install.sh; then
             echo "installer accepted a bad checksum" >&2
             exit 1
@@ -108,3 +112,4 @@ jobs:
               print('missing anchors:', ', '.join(missing), file=sys.stderr)
               sys.exit(1)
           PY
+
