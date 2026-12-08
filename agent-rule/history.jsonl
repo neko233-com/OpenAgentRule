@@ -45,3 +45,4 @@
 {"id":"39d0d97017357d36d29681abcf4f29a8","time":"2026-12-08T03:00:31.3138639Z","action":"archived","change":"fix-v0-3-0-metrics","agent":"agent","details":"2026-12-08-fix-v0-3-0-metrics"}
 {"id":"8d80fee3ceb557e2fbe7119b343eda62","time":"2026-12-08T03:15:02.234966Z","action":"proposed","change":"2026-12-08-slim-binary-policy","details":"self-update"}
 {"id":"1aa1c4b90464ab35ef584e141aaa89f6","time":"2026-12-08T03:22:52.5779332Z","action":"proposed","change":"2026-12-08-drop-in-binary-updater","details":"self-update"}
+{"id":"abd74b38129445b559f8cdead9dc4976","time":"2026-12-08T03:26:32.7675851Z","action":"archived","change":"2026-12-08-slim-binary-policy","agent":"agent","details":"2026-12-08-2026-12-08-slim-binary-policy"}

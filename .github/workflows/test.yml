@@ -59,7 +59,8 @@ jobs:
       - name: Build a local release asset
         run: |
           set -euo pipefail
-          version="$(git describe --tags --abbrev=0)"
+          git fetch --tags --force --depth=1 origin
+          version="$(git tag -l 'v*' --sort=-v:refname | head -n 1)"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           name="oar_${version}_linux_amd64"
           mkdir -p "dist/$name"
@@ -112,4 +113,5 @@ jobs:
               print('missing anchors:', ', '.join(missing), file=sys.stderr)
               sys.exit(1)
           PY
+
 
