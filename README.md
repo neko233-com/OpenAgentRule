@@ -11,7 +11,7 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 ## Why OAR
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
-- **Single Go binary** for Windows, macOS, and Linux — 2.85 MB on Windows (1.23 MB as the zip); no npm, Node, Python, runtime package manager, TLS stack, or background updater.
+- **Single Go binary** for Windows, macOS, and Linux — 2.72 MB on Windows (1.17 MB as the zip); no npm, Node, Python, runtime package manager, TLS stack, or background updater.
 - **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
@@ -170,7 +170,7 @@ sh install-oar.sh
 
 ### Version and updates
 
-`oar` reports its version and nothing else. There is no HTTP client, no TLS stack, no background process, and no update state on disk — the binary is the whole program, which is what keeps it around 2.85 MB instead of 6 MB.
+`oar` reports its version and nothing else. There is no HTTP client, no TLS stack, no background process, and no update state on disk — the binary is the whole program, which is what keeps it around 2.72 MB instead of 6 MB.
 
 ```bash
 oar --version   # oar 0.3.1
@@ -505,6 +505,7 @@ The website needs no npm install or build step. Serve `website/` with any static
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
 
 
