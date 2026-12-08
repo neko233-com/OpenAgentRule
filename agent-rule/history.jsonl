@@ -35,3 +35,4 @@
 {"id":"25aad2dab17a725862e98aed2ae3c031","time":"2026-12-07T15:44:59.1533607Z","action":"proposed","change":"fast-lightweight-flow","details":"change-workflow"}
 {"id":"342989ab63dde97f32ffd7c4f713af88","time":"2026-12-07T15:55:23.3640289Z","action":"archived","change":"fast-lightweight-flow","agent":"dogfood","details":"2026-12-07-fast-lightweight-flow"}
 {"id":"8ec28995b4a75a50b61e7c1e78dcf4c5","time":"2026-12-08T02:15:53.4216438Z","action":"proposed","change":"v0-3-full-chain-ship","details":"self-update"}
+{"id":"4b2d98e4732b83d1a7afff912a79a205","time":"2026-12-08T02:39:55.9506362Z","action":"archived","change":"v0-3-full-chain-ship","agent":"agent","details":"2026-12-08-v0-3-full-chain-ship"}

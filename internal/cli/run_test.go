@@ -554,3 +554,140 @@ func TestGlobalInitAndFallback(t *testing.T) {
 		t.Fatalf("global context fallback: %d %s %s", code, out, errOut)
 	}
 }
+
+func setShipSteps(t *testing.T, root string, steps []map[string]string) {
+	t.Helper()
+	path := filepath.Join(root, "agent-rule", "project.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["ship"] = map[string]any{"steps": steps}
+	payload, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(payload, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestShipRunsDeclaredChainAndRecordsEvidence(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	if code, out, errOut := runCLI(t, root, "init", "--lang", "en"); code != 0 {
+		t.Fatalf("init: %d %s %s", code, out, errOut)
+	}
+	if code, out, errOut := runCLI(t, root, "start", "ship-demo", "--capability", "core"); code != 0 {
+		t.Fatalf("start: %d %s %s", code, out, errOut)
+	}
+	setShipSteps(t, root, []map[string]string{
+		{"name": "build", "run": "echo ship-build-ok"},
+		{"name": "test", "run": "echo ship-test-ok"},
+	})
+	code, out, errOut := runCLI(t, root, "ship", "ship-demo")
+	if code != 0 {
+		t.Fatalf("ship: %d %s %s", code, out, errOut)
+	}
+	for _, marker := range []string{"ship-build-ok", "ship-test-ok", "Shipped ship-demo"} {
+		if !strings.Contains(out, marker) {
+			t.Errorf("missing %q in output:\n%s", marker, out)
+		}
+	}
+	evidence, err := os.ReadFile(filepath.Join(root, "agent-rule", "changes", "ship-demo", "evidence.json"))
+	if err != nil {
+		t.Fatalf("evidence: %v", err)
+	}
+	if !strings.Contains(string(evidence), "ship: build") {
+		t.Errorf("step log not attached: %s", evidence)
+	}
+}
+
+func TestShipStopsAtFirstFailure(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	if code, out, errOut := runCLI(t, root, "init", "--lang", "en"); code != 0 {
+		t.Fatalf("init: %d %s %s", code, out, errOut)
+	}
+	if code, out, errOut := runCLI(t, root, "start", "ship-fail", "--capability", "core"); code != 0 {
+		t.Fatalf("start: %d %s %s", code, out, errOut)
+	}
+	setShipSteps(t, root, []map[string]string{
+		{"name": "build", "run": "echo before"},
+		{"name": "test", "run": "exit 3"},
+		{"name": "publish", "run": "echo after"},
+	})
+	code, out, errOut := runCLI(t, root, "ship", "ship-fail")
+	if code == 0 {
+		t.Fatalf("ship should fail: %s", out)
+	}
+	if !strings.Contains(errOut, "test") {
+		t.Errorf("failure should name the step: %s", errOut)
+	}
+	if strings.Contains(out, "after") {
+		t.Errorf("later steps must not run:\n%s", out)
+	}
+	evidence, err := os.ReadFile(filepath.Join(root, "agent-rule", "changes", "ship-fail", "evidence.json"))
+	if err != nil {
+		t.Fatalf("failed step log missing: %v", err)
+	}
+	if !strings.Contains(string(evidence), "ship: test") {
+		t.Errorf("failed step log not attached: %s", evidence)
+	}
+}
+
+func TestShipWithoutChainExplainsWhereToDeclare(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	if code, out, errOut := runCLI(t, root, "init", "--lang", "en"); code != 0 {
+		t.Fatalf("init: %d %s %s", code, out, errOut)
+	}
+	if code, out, errOut := runCLI(t, root, "start", "no-chain", "--capability", "core"); code != 0 {
+		t.Fatalf("start: %d %s %s", code, out, errOut)
+	}
+	code, _, errOut := runCLI(t, root, "ship", "no-chain")
+	if code == 0 {
+		t.Fatal("ship without steps must fail")
+	}
+	if !strings.Contains(errOut, "ship.steps") {
+		t.Errorf("error should name the config key: %s", errOut)
+	}
+}
+
+func TestShipDryRunPrintsWithoutRunning(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OAR_HOME", filepath.Join(t.TempDir(), "global"))
+	if code, out, errOut := runCLI(t, root, "init", "--lang", "en"); code != 0 {
+		t.Fatalf("init: %d %s %s", code, out, errOut)
+	}
+	if code, out, errOut := runCLI(t, root, "start", "dry", "--capability", "core"); code != 0 {
+		t.Fatalf("start: %d %s %s", code, out, errOut)
+	}
+	setShipSteps(t, root, []map[string]string{{"name": "publish", "run": "echo should-not-run"}})
+	code, out, errOut := runCLI(t, root, "ship", "dry", "--dry-run")
+	if code != 0 {
+		t.Fatalf("dry-run: %d %s %s", code, out, errOut)
+	}
+	if !strings.Contains(out, "publish: echo should-not-run") {
+		t.Errorf("dry run should print the command: %s", out)
+	}
+	if strings.Contains(out, "Shipped") {
+		t.Errorf("dry run must not execute: %s", out)
+	}
+}

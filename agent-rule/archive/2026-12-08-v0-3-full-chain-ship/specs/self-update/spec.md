@@ -4,12 +4,17 @@
 
 ### Requirement: Automatic update on first use
 
-`oar` MUST check for a newer release on first use after installation and at most once every 24 hours afterwards, and MUST apply a newer release before returning control to the requested command.
+`oar` MUST check for a newer release on first use after installation and at most once every 24 hours afterwards, MUST download it in a detached process so the triggering command never waits, and MUST install an already-staged release before the next command performs its work.
 
 #### Scenario: Fresh install catches up without an installer
 
 - **WHEN** a user runs any `oar` command for the first time after installing an older release
-- **THEN** the newer release is downloaded, verified, and installed, one line is written to stderr, and the requested command still runs
+- **THEN** the command returns immediately, the newer release is downloaded and verified in the background, and the following invocation reports and runs the new version
+
+#### Scenario: Short command still updates
+
+- **WHEN** the triggering command exits in milliseconds
+- **THEN** the detached downloader keeps running to completion and leaves a staged release for the next invocation
 
 #### Scenario: Repeated commands stay offline
 
@@ -32,12 +37,17 @@ The updater MUST verify the archive SHA-256 from the release `checksums.txt` bef
 
 ### Requirement: Bounded and interruptible checks
 
-An automatic check MUST NOT delay a command by more than a few seconds, MUST write only to stderr, and MUST be disabled by `OAR_NO_UPDATE=1` or a CI environment.
+An automatic check MUST NOT delay a command, MUST write only to stderr, MUST throttle failed attempts, and MUST be disabled by `OAR_NO_UPDATE=1` or a CI environment.
 
 #### Scenario: CI run
 
 - **WHEN** `CI` is set in the environment
-- **THEN** no update check or download is attempted
+- **THEN** no staging process is spawned and no staged release is installed
+
+#### Scenario: Network keeps failing
+
+- **WHEN** staging fails
+- **THEN** the next attempt is at least 10 minutes away instead of running on every command
 
 #### Scenario: Unsigned local build
 

@@ -32,9 +32,53 @@ type Project struct {
 	Language  string `json:"language"`
 	Profile   string `json:"profile"`
 	Dirs      Dirs   `json:"dirs"`
+	Ship      *Ship  `json:"ship,omitempty"`
 	Root      string `json:"-"`
 	ConfigDir string `json:"-"`
 	Global    bool   `json:"-"`
+}
+
+// ShipStep is one command in the project's release chain.
+type ShipStep struct {
+	Name string `json:"name"`
+	Run  string `json:"run"`
+}
+
+// Ship declares how this project goes from a finished change to a published
+// artifact. Steps are explicit: OAR never guesses a build system.
+type Ship struct {
+	Steps    []ShipStep `json:"steps,omitempty"`
+	Evidence *bool      `json:"evidence,omitempty"`
+}
+
+// RecordsEvidence reports whether ship steps attach their output as evidence.
+func (s *Ship) RecordsEvidence() bool {
+	return s == nil || s.Evidence == nil || *s.Evidence
+}
+
+// ValidateShip checks the declared chain before anything runs.
+func ValidateShip(ship *Ship) error {
+	if ship == nil || len(ship.Steps) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(ship.Steps))
+	for i, step := range ship.Steps {
+		name := strings.TrimSpace(step.Name)
+		if name == "" {
+			return fmt.Errorf("ship step %d is missing a name", i+1)
+		}
+		if strings.ContainsAny(name, " \t") {
+			return fmt.Errorf("ship step name %q must not contain spaces", name)
+		}
+		if seen[name] {
+			return fmt.Errorf("ship step name %q is declared twice", name)
+		}
+		seen[name] = true
+		if strings.TrimSpace(step.Run) == "" {
+			return fmt.Errorf("ship step %q is missing run", name)
+		}
+	}
+	return nil
 }
 
 func DefaultDirs(language string) Dirs {
@@ -141,6 +185,9 @@ func loadDirect(root, configDir string, global bool) (*Project, error) {
 		return nil, errors.New("project.json is missing localized directory mappings")
 	}
 	if err := validateDirs(configDir, p.Dirs); err != nil {
+		return nil, err
+	}
+	if err := ValidateShip(p.Ship); err != nil {
 		return nil, err
 	}
 	if _, err := domain.Resolve(configDir, p.Profile); err != nil {

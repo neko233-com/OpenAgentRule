@@ -4,12 +4,11 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
-	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
-	"time"
 )
 
 func TestCompare(t *testing.T) {
@@ -175,14 +174,30 @@ func TestReplaceExecutableSwapsInPlace(t *testing.T) {
 	}
 }
 
-func TestAutoCheckSkipsDevBuild(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-	defer cancel()
-	start := time.Now()
-	AutoCheck(ctx, Options{Version: "dev"})
-	if elapsed := time.Since(start); elapsed > 20*time.Millisecond {
-		t.Fatalf("dev build should skip the check, took %s", elapsed)
+func TestAutoTargetRefusesDevBuildsAndDisabledUpdates(t *testing.T) {
+	if exe, ok := autoTarget("dev"); ok {
+		t.Fatalf("dev build must not be auto-replaced: %q", exe)
 	}
+	t.Setenv("OAR_NO_UPDATE", "1")
+	if exe, ok := autoTarget("v0.2.1"); ok {
+		t.Fatalf("OAR_NO_UPDATE must disable replacement: %q", exe)
+	}
+}
+
+func TestAutoTargetRefusesForeignBinaryName(t *testing.T) {
+	// The test binary is not named oar, which is exactly the case that must be
+	// refused even when the version looks upgradeable.
+	if exe, ok := autoTarget("v0.2.1"); ok {
+		t.Fatalf("foreign binary must not be replaced: %q", exe)
+	}
+}
+
+func TestApplyStagedIgnoresMissingPending(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	// No refused/unresolvable executable here: the call must be a no-op rather
+	// than panic when nothing is staged.
+	ApplyStaged("dev", io.Discard)
 }
 
 func TestAssetNameUsesHostTriple(t *testing.T) {

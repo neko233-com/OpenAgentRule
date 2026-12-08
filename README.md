@@ -166,7 +166,7 @@ sh install-oar.sh
 
 ### Self-update
 
-The first command you run after installing checks for a newer release and installs it if one exists; the check then runs at most once a day. It writes one line to stderr, never changes stdout, and applies on the next invocation.
+The first command you run after installing starts a background check; the check then runs at most once a day. A newer release is downloaded and verified in a detached process, so the command you ran never waits, and the staged release is installed the next time `oar` starts. Nothing is printed to stdout.
 
 ```bash
 oar upgrade --check   # report only
@@ -174,7 +174,7 @@ oar upgrade           # install the latest release now
 oar upgrade --force   # reinstall even when versions match
 ```
 
-Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are raced, so the fastest reachable one wins.
+Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are raced, so the fastest reachable one wins. Failed attempts retry after 10 minutes, not on every command.
 
 | Variable | Effect |
 | --- | --- |
@@ -229,6 +229,28 @@ oar doctor                      # diagnose drift, dependencies, and recovery sta
 | **Dependency** | Another change that must be archived before this change may archive. |
 | **Evidence** | Files copied into the change with SHA-256, classified as primary or verification evidence. |
 | **Lease** | Time-limited task ownership for parallel agents. Leases coordinate; they do not prove correctness. |
+
+## Ship: from change to release in one command
+
+`oar ship <change-id>` runs the chain declared in `project.json`. OAR never guesses a build system: you name the commands, so the same command works for a Unity player build, a Go CLI, or a docs deploy.
+
+```json
+{
+  "ship": {
+    "steps": [
+      {"name": "build", "run": "go build -trimpath -o dist/oar.exe ./cmd/oar"},
+      {"name": "test", "run": "go test ./... -count=1"},
+      {"name": "publish", "run": "gh release create v0.3.0 dist/* --generate-notes"}
+    ]
+  }
+}
+```
+
+- Stops at the first failing step, names it, and returns its exit code.
+- Every step's output is attached to the change as `log` evidence, failures included.
+- `--from <step>` resumes, `--dry-run` prints the resolved commands, `--json` reports per step.
+- `--fast` archives on success, so a hotfix costs `oar start` plus `oar ship --fast`.
+- `"evidence": false` opts out of log capture.
 
 ## Domain packs
 
@@ -441,6 +463,7 @@ Run `oar help` for the full local command list.
 | `sync [--check]` | Update or verify every agent entry-point block |
 | `doctor [--json] [--strict]` | Diagnose drift, dependency problems, pending history, and interrupted archives |
 | `upgrade [--check] [--force]` | Update the installed binary to the latest release |
+| `ship <id> [--fast] [--from <step>] [--dry-run] [--json]` | Run the project's `ship.steps` chain and record evidence |
 
 ## Repository layout
 

@@ -1,0 +1,10 @@
+?   	github.com/neko233-com/OpenAgentRule/cmd/oar	[no test files]
+ok  	github.com/neko233-com/OpenAgentRule/internal/change	7.517s
+ok  	github.com/neko233-com/OpenAgentRule/internal/cli	7.033s
+ok  	github.com/neko233-com/OpenAgentRule/internal/config	0.785s
+ok  	github.com/neko233-com/OpenAgentRule/internal/domain	0.875s
+?   	github.com/neko233-com/OpenAgentRule/internal/fsutil	[no test files]
+ok  	github.com/neko233-com/OpenAgentRule/internal/spec	0.667s
+ok  	github.com/neko233-com/OpenAgentRule/internal/sync	0.869s
+?   	github.com/neko233-com/OpenAgentRule/internal/templates	[no test files]
+ok  	github.com/neko233-com/OpenAgentRule/internal/update	1.300s

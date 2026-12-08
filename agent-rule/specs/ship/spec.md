@@ -1,6 +1,10 @@
-# ship Specification Delta
+# ship Specification
 
-## ADDED Requirements
+## Purpose
+
+ship behavior and requirements.
+
+## Requirements
 
 ### Requirement: One-command fix-to-release chain
 
@@ -18,26 +22,26 @@
 
 ### Requirement: Steps are declared, not hard-coded
 
-Ship steps MUST resolve from `project.json` `ship.steps` first and from the change's domain pack second, and MUST fail with a message naming both locations when neither declares a chain.
+Ship steps MUST resolve from `project.json` `ship.steps`, and only from there. The command MUST fail with a message naming `ship.steps` when the project declares no chain, and MUST NOT infer a build system, engine, or provider.
 
-#### Scenario: Project overrides pack defaults
+#### Scenario: Project declares its chain
 
-- **WHEN** a project declares its own `ship.steps`
-- **THEN** the pack defaults are ignored entirely
+- **WHEN** a project lists `ship.steps`
+- **THEN** exactly those commands run in that order
 
 #### Scenario: No chain declared
 
-- **WHEN** neither the project nor the pack declares steps
-- **THEN** `oar ship` refuses to run and prints both the config key and the pack name to edit
+- **WHEN** the project declares no `ship.steps`
+- **THEN** `oar ship` refuses to run and prints the `ship.steps` key to add
 
 ### Requirement: Ship results become evidence
 
-Ship MUST record each step's combined output as `log` evidence on the change, and MUST record produced artifacts under `dist/` as `build` evidence, including for failed steps when output exists.
+Ship MUST record each step's combined output as `log` evidence on the change, including failed steps and steps that produced no output, unless `ship.evidence` is explicitly false.
 
 #### Scenario: Failed publish is diagnosable
 
 - **WHEN** the publish step fails
-- **THEN** its log is attached to the change before the command returns
+- **THEN** its log, including the exit code, is attached to the change before the command returns
 
 ### Requirement: Fast game path
 

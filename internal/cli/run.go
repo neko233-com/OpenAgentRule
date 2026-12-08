@@ -1,13 +1,17 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -24,6 +28,11 @@ import (
 var version = "dev"
 
 func Run(cwd string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == update.HiddenStageCommand {
+		update.RunStage(displayedVersion())
+		return 0
+	}
+	update.ApplyStaged(displayedVersion(), stderr)
 	if len(args) == 0 {
 		printHelp(stdout)
 		return 0
@@ -39,7 +48,12 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 	}
 	var err error
 	if command != "upgrade" {
-		maybeSelfUpdate(command, stderr)
+		update.Begin(update.Options{
+			Repo:    update.RepoFromEnv(),
+			Mirrors: update.MirrorsFromEnv(),
+			Version: displayedVersion(),
+			Out:     stderr,
+		})
 	}
 	switch command {
 	case "upgrade":
@@ -52,6 +66,8 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 		err = runStart(cwd, rest, stdout)
 	case "done":
 		err = runDone(cwd, rest, stdout)
+	case "ship":
+		err = runShip(cwd, rest, stdout)
 	case "status":
 		err = runStatus(cwd, rest, stdout)
 	case "validate":
@@ -112,23 +128,6 @@ func displayedVersion() string {
 		return version
 	}
 	return "dev"
-}
-
-// maybeSelfUpdate keeps the installed binary current without slowing normal
-// commands: one bounded check per day, silent failures, writes only to stderr so
-// machine-readable stdout is untouched.
-func maybeSelfUpdate(command string, stderr io.Writer) {
-	if command == "" || strings.HasPrefix(command, "-") {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-	defer cancel()
-	update.AutoCheck(ctx, update.Options{
-		Repo:    update.RepoFromEnv(),
-		Mirrors: update.MirrorsFromEnv(),
-		Version: displayedVersion(),
-		Out:     stderr,
-	})
 }
 
 func runUpgrade(args []string, out io.Writer) error {
@@ -366,6 +365,177 @@ type changeStatus struct {
 	TasksDone  int      `json:"tasks_done"`
 	DependsOn  []string `json:"depends_on,omitempty"`
 	Scope      []string `json:"scope,omitempty"`
+}
+
+func runShip(cwd string, args []string, out io.Writer) error {
+	flags := newFlags("ship")
+	fast := flags.Bool("fast", false, "archive the change after a successful chain")
+	from := flags.String("from", "", "resume at this step")
+	dryRun := flags.Bool("dry-run", false, "print resolved commands without running them")
+	asJSON := flags.Bool("json", false, "emit machine-readable step results")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	if flags.NArg() != 1 {
+		return fmt.Errorf("usage: oar ship <change-id> [--fast] [--from <step>] [--dry-run] [--json]")
+	}
+	p, err := loadProject(cwd)
+	if err != nil {
+		return err
+	}
+	id := flags.Arg(0)
+	if err := change.Validate(p, id); err != nil {
+		return err
+	}
+	if p.Ship == nil || len(p.Ship.Steps) == 0 {
+		return fmt.Errorf("no ship chain declared: add ship.steps to %s", filepath.Join(config.DirName, config.ConfigFile))
+	}
+	start := 0
+	if *from != "" {
+		start = -1
+		for i, step := range p.Ship.Steps {
+			if step.Name == *from {
+				start = i
+				break
+			}
+		}
+		if start < 0 {
+			return fmt.Errorf("no ship step named %q", *from)
+		}
+	}
+	steps := p.Ship.Steps[start:]
+	if *dryRun {
+		for _, step := range steps {
+			fmt.Fprintf(out, "%s: %s\n", step.Name, step.Run)
+		}
+		return nil
+	}
+
+	changeDir := p.ChangeDir(id)
+	results := make([]shipStepResult, 0, len(steps))
+	var failure error
+	for _, step := range steps {
+		if !*asJSON {
+			fmt.Fprintf(out, "→ %s\n", step.Name)
+		}
+		started := time.Now()
+		command := exec.Command(shellBinary(), shellFlag(), step.Run)
+		command.Dir = p.Root
+		var captured bytes.Buffer
+		var sink io.Writer = &captured
+		if !*asJSON {
+			sink = io.MultiWriter(out, &captured)
+		}
+		command.Stdout = sink
+		command.Stderr = sink
+		runErr := command.Run()
+		result := shipStepResult{Name: step.Name, Duration: time.Since(started).Round(time.Millisecond).String()}
+		if runErr != nil {
+			result.Status = "failed"
+			result.ExitCode = exitCodeOf(runErr)
+		} else {
+			result.Status = "ok"
+		}
+		if p.Ship.RecordsEvidence() {
+			if evidenceErr := recordShipLog(p, changeDir, step.Name, captured.Bytes(), result.ExitCode); evidenceErr != nil && !*asJSON {
+				fmt.Fprintf(out, "  evidence not recorded: %v\n", evidenceErr)
+			}
+		}
+		results = append(results, result)
+		if runErr != nil {
+			failure = fmt.Errorf("ship step %q failed (exit %d)", step.Name, result.ExitCode)
+			break
+		}
+	}
+	if *asJSON {
+		payload, err := json.MarshalIndent(results, "", "  ")
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(out, string(payload))
+	}
+	if failure != nil {
+		return failure
+	}
+	if *fast {
+		if err := finishChange(p, id, "ship", out); err != nil {
+			return err
+		}
+	}
+	if !*asJSON {
+		fmt.Fprintf(out, "Shipped %s: %d step(s) passed\n", id, len(results))
+	}
+	return nil
+}
+
+type shipStepResult struct {
+	Name     string `json:"name"`
+	Duration string `json:"duration"`
+	Status   string `json:"status"`
+	ExitCode int    `json:"exit_code,omitempty"`
+}
+
+func shellBinary() string {
+	if runtime.GOOS == "windows" {
+		return "cmd"
+	}
+	return "sh"
+}
+
+func shellFlag() string {
+	if runtime.GOOS == "windows" {
+		return "/c"
+	}
+	return "-c"
+}
+
+func exitCodeOf(err error) int {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode()
+	}
+	return 1
+}
+
+func recordShipLog(p *config.Project, changeDir, step string, output []byte, exitCode int) error {
+	if len(output) == 0 {
+		output = []byte(fmt.Sprintf("step %q exited with %d and produced no output\n", step, exitCode))
+	}
+	temp, err := os.CreateTemp("", "oar-ship-*.log")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+	if _, err := temp.Write(output); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	_, err = change.AddEvidence(changeDir, "log", temp.Name(), "ship: "+step, "ship")
+	return err
+}
+
+// finishChange completes every remaining task and archives, matching `oar done`.
+func finishChange(p *config.Project, id, agent string, out io.Writer) error {
+	tasks, err := change.Tasks(p.ChangeDir(id))
+	if err != nil {
+		return err
+	}
+	for _, task := range tasks {
+		if !task.Done {
+			if err := change.Complete(p, id, task.ID, agent); err != nil {
+				return err
+			}
+		}
+	}
+	destination, err := change.Archive(p, id, agent)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Done: %s archived to %s\n", id, destination)
+	return nil
 }
 
 func loadChangeStatus(p *config.Project, id string) (changeStatus, error) {
@@ -1199,6 +1369,8 @@ Changes:
   show <id>
   validate <id> | validate --all
   done <id> [--agent <name>]           Validate, complete tasks, and archive
+  ship <id> [--fast] [--from <step>] [--dry-run] [--json]
+          Run the project's ship.steps: build, test, package, publish
   archive <id> [--agent <name>]
   history [--limit 20]
   recover                                Recover interrupted archives and replay history

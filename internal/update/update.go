@@ -227,34 +227,14 @@ func Run(ctx context.Context, opts Options) error {
 	}
 
 	version := NormalizeVersion(latest)
-	asset := AssetName(latest, runtime.GOOS, runtime.GOARCH)
-	base := fmt.Sprintf("https://github.com/%s/releases/download/%s/", repo, latest)
-
-	ordered := RankMirrors(ctx, mirrors, base+"checksums.txt")
-	checksums, err := FetchText(ctx, prefixAll(ordered, base+"checksums.txt"))
-	if err != nil {
-		return fmt.Errorf("download checksums.txt: %w", err)
-	}
-	expected, err := ChecksumFor(checksums, asset)
-	if err != nil {
-		return err
-	}
-
 	tempDir, err := os.MkdirTemp("", "oar-update-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(tempDir)
-	archivePath := filepath.Join(tempDir, asset)
-	if err := Download(ctx, prefixAll(ordered, base+asset), archivePath); err != nil {
-		return fmt.Errorf("download %s: %w", asset, err)
-	}
-	actual, err := SHA256File(archivePath)
+	archivePath, _, err := downloadVerified(ctx, repo, latest, mirrors, tempDir)
 	if err != nil {
 		return err
-	}
-	if actual != expected {
-		return fmt.Errorf("checksum mismatch for %s: expected %s, got %s", asset, expected, actual)
 	}
 
 	exe, err := os.Executable()
@@ -276,31 +256,224 @@ func Run(ctx context.Context, opts Options) error {
 	return nil
 }
 
-// AutoCheck runs at most once per CheckInterval and applies any newer release.
-// Every failure is swallowed: a broken network must never break a command.
-func AutoCheck(ctx context.Context, opts Options) {
-	if os.Getenv("OAR_NO_UPDATE") == "1" || os.Getenv("CI") != "" {
-		return
-	}
-	if v := NormalizeVersion(opts.Version); v == "" || v == "dev" {
-		return
-	}
-	exe, err := os.Executable()
+// downloadVerified resolves the asset for tag, races mirrors, and returns the
+// archive path plus the published SHA-256 after a successful match.
+func downloadVerified(ctx context.Context, repo, tag string, mirrors []string, dir string) (string, string, error) {
+	asset := AssetName(tag, runtime.GOOS, runtime.GOARCH)
+	base := fmt.Sprintf("https://github.com/%s/releases/download/%s/", repo, tag)
+
+	ordered := RankMirrors(ctx, mirrors, base+"checksums.txt")
+	checksums, err := FetchText(ctx, prefixAll(ordered, base+"checksums.txt"))
 	if err != nil {
-		return
+		return "", "", fmt.Errorf("download checksums.txt: %w", err)
 	}
-	base := strings.ToLower(filepath.Base(exe))
-	if base != "oar" && base != "oar.exe" {
+	expected, err := ChecksumFor(checksums, asset)
+	if err != nil {
+		return "", "", err
+	}
+	archivePath := filepath.Join(dir, asset)
+	if err := Download(ctx, prefixAll(ordered, base+asset), archivePath); err != nil {
+		return "", "", fmt.Errorf("download %s: %w", asset, err)
+	}
+	actual, err := SHA256File(archivePath)
+	if err != nil {
+		return "", "", err
+	}
+	if actual != expected {
+		return "", "", fmt.Errorf("checksum mismatch for %s: expected %s, got %s", asset, expected, actual)
+	}
+	return archivePath, expected, nil
+}
+
+// ErrUpToDate means the running version is already current.
+var ErrUpToDate = errors.New("already up to date")
+
+// HiddenStageCommand is the internal entry point that performs a background
+// download in a detached process, so a short-lived command never waits for it.
+const HiddenStageCommand = "__update-stage"
+
+// Begin starts a detached staging process when a check is due. It returns
+// immediately: the download happens in the background and the next invocation
+// installs whatever is already staged.
+func Begin(opts Options) {
+	exe, ok := autoTarget(opts.Version)
+	if !ok {
 		return
 	}
 	removeStaleBackups(exe)
-	if !stale() {
+	if !stale() || attemptedRecently() {
 		return
 	}
-	markChecked("")
-	opts.CheckOnly = false
-	opts.Out = discardOr(opts.Out)
-	_ = Run(ctx, opts)
+	markAttempt()
+	_ = spawnStager(exe)
+}
+
+// RunStage is the body of the detached stager. It never reports errors: the
+// parent has already exited and only the cached result matters.
+func RunStage(version string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	err := Stage(ctx, Options{
+		Repo:    RepoFromEnv(),
+		Mirrors: MirrorsFromEnv(),
+		Version: version,
+	})
+	switch {
+	case err == nil, errors.Is(err, ErrUpToDate):
+		markChecked()
+	}
+}
+
+// ApplyStaged installs a previously staged release without touching the
+// network. This is the "next time you use it, it is already new" half of lazy
+// updating and costs nothing when nothing is staged.
+func ApplyStaged(current string, out io.Writer) {
+	exe, ok := autoTarget(current)
+	if !ok {
+		return
+	}
+	applyPending(exe, current, discardOr(out))
+}
+
+type pending struct {
+	Version  string `json:"version"`
+	Asset    string `json:"asset"`
+	Archive  string `json:"archive"`
+	Checksum string `json:"checksum"`
+}
+
+func cacheDir() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "oar"), nil
+}
+
+func pendingPath() (string, error) {
+	dir, err := cacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "pending.json"), nil
+}
+
+// Stage downloads and verifies the newest release into the cache without
+// touching the installed binary.
+func Stage(ctx context.Context, opts Options) error {
+	repo := opts.Repo
+	if repo == "" {
+		repo = RepoFromEnv()
+	}
+	mirrors := opts.Mirrors
+	if len(mirrors) == 0 {
+		mirrors = MirrorsFromEnv()
+	}
+	current := opts.Version
+	if current == "" {
+		current = "dev"
+	}
+	latest, err := LatestTag(ctx, repo, mirrors)
+	if err != nil {
+		return err
+	}
+	if !IsNewer(latest, current) {
+		return ErrUpToDate
+	}
+	dir, err := cacheDir()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	archivePath, checksum, err := downloadVerified(ctx, repo, latest, mirrors, dir)
+	if err != nil {
+		return err
+	}
+	payload, err := json.Marshal(pending{
+		Version:  NormalizeVersion(latest),
+		Asset:    filepath.Base(archivePath),
+		Archive:  archivePath,
+		Checksum: checksum,
+	})
+	if err != nil {
+		return err
+	}
+	path, err := pendingPath()
+	if err != nil {
+		return err
+	}
+	temp := path + ".tmp"
+	if err := os.WriteFile(temp, payload, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(temp, path)
+}
+
+func applyPending(exe, current string, out io.Writer) bool {
+	path, err := pendingPath()
+	if err != nil {
+		return false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	var staged pending
+	if err := json.Unmarshal(raw, &staged); err != nil {
+		_ = os.Remove(path)
+		return false
+	}
+	defer func() {
+		_ = os.Remove(path)
+		_ = os.Remove(staged.Archive)
+	}()
+	if !IsNewer(staged.Version, current) {
+		return false
+	}
+	actual, err := SHA256File(staged.Archive)
+	if err != nil || actual != staged.Checksum {
+		return false
+	}
+	tempDir, err := os.MkdirTemp("", "oar-apply-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(tempDir)
+	binary, err := ExtractBinary(staged.Archive, filepath.Base(exe), tempDir)
+	if err != nil {
+		return false
+	}
+	if err := ReplaceExecutable(binary, exe); err != nil {
+		return false
+	}
+	fmt.Fprintf(out, "updated oar %s -> %s (in effect on the next run)\n", NormalizeVersion(current), staged.Version)
+	return true
+}
+
+// autoTarget reports the executable that may be replaced automatically, and
+// refuses CI runs, dev builds, and binaries that are not oar.
+func autoTarget(version string) (string, bool) {
+	if os.Getenv("OAR_NO_UPDATE") == "1" || os.Getenv("CI") != "" {
+		return "", false
+	}
+	if v := NormalizeVersion(version); v == "" || v == "dev" {
+		return "", false
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", false
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		return "", false
+	}
+	base := strings.ToLower(filepath.Base(exe))
+	if base != "oar" && base != "oar.exe" {
+		return "", false
+	}
+	return exe, true
 }
 
 func discardOr(w io.Writer) io.Writer {
@@ -311,35 +484,61 @@ func discardOr(w io.Writer) io.Writer {
 }
 
 type state struct {
-	CheckedAt time.Time `json:"checked_at"`
-	Latest    string    `json:"latest,omitempty"`
+	CheckedAt   time.Time `json:"checked_at"`
+	AttemptedAt time.Time `json:"attempted_at"`
+	Latest      string    `json:"latest,omitempty"`
 }
 
 func statePath() (string, error) {
-	dir, err := os.UserCacheDir()
+	dir, err := cacheDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "oar", "update-state.json"), nil
+	return filepath.Join(dir, "update-state.json"), nil
 }
 
-func stale() bool {
+func readState() state {
 	path, err := statePath()
 	if err != nil {
-		return false
+		return state{}
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return true
+		return state{}
 	}
 	var current state
 	if err := json.Unmarshal(raw, &current); err != nil {
-		return true
+		return state{}
 	}
+	return current
+}
+
+func stale() bool {
+	current := readState()
 	return time.Since(current.CheckedAt) >= CheckInterval
 }
 
-func markChecked(latest string) {
+// attemptedRecently throttles retries after a failed or interrupted check, so a
+// broken network costs one attempt per window instead of one per command.
+func attemptedRecently() bool {
+	current := readState()
+	return !current.AttemptedAt.IsZero() && time.Since(current.AttemptedAt) < 10*time.Minute
+}
+
+func markAttempt() {
+	current := readState()
+	current.AttemptedAt = time.Now().UTC()
+	writeState(current)
+}
+
+func markChecked() {
+	current := readState()
+	current.CheckedAt = time.Now().UTC()
+	current.AttemptedAt = current.CheckedAt
+	writeState(current)
+}
+
+func writeState(current state) {
 	path, err := statePath()
 	if err != nil {
 		return
@@ -347,7 +546,7 @@ func markChecked(latest string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
 	}
-	payload, err := json.Marshal(state{CheckedAt: time.Now().UTC(), Latest: latest})
+	payload, err := json.Marshal(current)
 	if err != nil {
 		return
 	}

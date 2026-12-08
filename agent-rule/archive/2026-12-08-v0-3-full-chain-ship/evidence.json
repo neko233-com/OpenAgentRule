@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "oar-ship-3345182945.log",
+      "sha256": "a9c7d0ffe580fbceebf3a60455b087d0e5a6f7573c06cd76cdf8a0d915658968",
+      "description": "ship: build",
+      "added_by": "ship",
+      "added_at": "2026-12-08T02:39:24.3790365Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "oar-ship-1497035111.log",
+      "sha256": "f0d6ab923da0782b9aed5a557d5676ab548561a919aa0ece1ffc90fe932f1d03",
+      "description": "ship: test",
+      "added_by": "ship",
+      "added_at": "2026-12-08T02:39:36.3205451Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "oar-ship-1238692930.log",
+      "sha256": "d966b3fdf735652ea00f9a0e36feb4061db26bfe6d1b68b2398f950b4b165fd8",
+      "description": "ship: vet",
+      "added_by": "ship",
+      "added_at": "2026-12-08T02:39:39.3217934Z"
+    }
+  ]
+}
