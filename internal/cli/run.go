@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,17 +21,11 @@ import (
 	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
 	oarSync "github.com/neko233-com/OpenAgentRule/internal/sync"
 	"github.com/neko233-com/OpenAgentRule/internal/templates"
-	"github.com/neko233-com/OpenAgentRule/internal/update"
 )
 
 var version = "dev"
 
 func Run(cwd string, args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == update.HiddenStageCommand {
-		update.RunStage(displayedVersion())
-		return 0
-	}
-	update.ApplyStaged(displayedVersion(), stderr)
 	if len(args) == 0 {
 		printHelp(stdout)
 		return 0
@@ -47,14 +40,6 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	var err error
-	if command != "upgrade" {
-		update.Begin(update.Options{
-			Repo:    update.RepoFromEnv(),
-			Mirrors: update.MirrorsFromEnv(),
-			Version: displayedVersion(),
-			Out:     stderr,
-		})
-	}
 	switch command {
 	case "upgrade":
 		err = runUpgrade(rest, stdout)
@@ -130,28 +115,24 @@ func displayedVersion() string {
 	return "dev"
 }
 
-func runUpgrade(args []string, out io.Writer) error {
-	flags := newFlags("upgrade")
-	checkOnly := flags.Bool("check", false, "report whether a newer release exists")
-	force := flags.Bool("force", false, "reinstall the latest release even when versions match")
-	asJSON := flags.Bool("json", false, "machine-readable output for agent-side decisions")
-	if err := parse(flags, args); err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	return update.Run(ctx, update.Options{
-		Repo:      update.RepoFromEnv(),
-		Mirrors:   update.MirrorsFromEnv(),
-		Version:   displayedVersion(),
-		CheckOnly: *checkOnly,
-		Force:     *force,
-		JSON:      *asJSON,
-		Out:       out,
-	})
+// runUpgrade prints the out-of-band update path. oar ships no network client, no
+// TLS stack, and no background process, so the binary stays close to an empty Go
+// program; deciding whether an update is worth it belongs to the agent.
+func runUpgrade(_ []string, out io.Writer) error {
+	fmt.Fprintf(out, "oar %s\n", displayedVersion())
+	fmt.Fprintln(out, "")
+	fmt.Fprintln(out, "Updates are out of band: compare this version with")
+	fmt.Fprintln(out, "  https://github.com/neko233-com/OpenAgentRule/releases/latest")
+	fmt.Fprintln(out, "")
+	fmt.Fprintln(out, "then install with")
+	fmt.Fprintln(out, `  Windows:  iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex`)
+	fmt.Fprintln(out, `  Unix:     curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh`)
+	fmt.Fprintln(out, `  Agent:    download oar_<version>_<os>_<arch>[.exe] and checksums.txt from the release, verify, replace`)
+	return nil
 }
 
-func newFlags(name string) *flag.FlagSet {	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+func newFlags(name string) *flag.FlagSet {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	return flags
 }
@@ -1390,10 +1371,9 @@ Parallel agents:
   context <id> [--agent <name>] [--task <id>]
   workflow <id> --type team,loop
 
-Self-update:
-  upgrade [--check] [--json] [--force]   Update this binary; --json for agent decisions
-                                         Auto-check runs once a day on first use;
-                                         set OAR_NO_UPDATE=1 to disable it
+Self-update (out of band, no network in this binary):
+  upgrade                                Print release URL, installers, and the
+                                         raw binary asset an agent can replace
 
 Get started:
   cd your-project
@@ -1405,4 +1385,3 @@ Get started:
 Project configuration is stored in agent-rule/project.json.
 `)
 }
-

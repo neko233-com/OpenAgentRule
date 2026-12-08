@@ -11,7 +11,7 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 ## Why OAR
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
-- **Single Go binary** for Windows, macOS, and Linux — about 3.8 MB (`-s -w`, `CGO_ENABLED=0`); no npm, Node, Python, runtime package manager, or bundled TLS stack.
+- **Single Go binary** for Windows, macOS, and Linux — 3.75 MB (`-s -w`, `CGO_ENABLED=0`); no npm, Node, Python, runtime package manager, TLS stack, or background updater.
 - **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
@@ -168,31 +168,21 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` supplies the expected hashes; it does not make an untrusted checksum file trustworthy. Without Go or a prebuilt binary, the alternative is to vendor the source and build with `CGO_ENABLED=0 go build ./cmd/oar` in a controlled build environment.
 
-### Self-update
+### Version and updates
 
-The first command you run after installing asks the update policy whether a check is due; a successful check keeps the answer for 24 hours. A newer release is downloaded and verified in a detached process, so the command you ran never waits, and the staged release is installed the next time `oar` starts. Nothing is printed to stdout.
+`oar` reports its version and nothing else. There is no HTTP client, no TLS stack, no background process, and no update state on disk — the binary is the whole program, which is what keeps it around 3.75 MB instead of 6 MB.
 
 ```bash
-oar upgrade --check         # report only
-oar upgrade --check --json  # {current, latest, update_available, reason} for agent decisions
-oar upgrade                 # install the latest release now
-oar upgrade --force         # reinstall even when versions match
+oar --version   # oar 0.3.1
+oar upgrade     # prints the out-of-band update commands, touches no network
 ```
 
-`--check --json` is the hook for agent-side decisions: the agent reads `update_available` and `reason`, then decides whether to spend a download now or leave it to the background path. The policy itself refuses to check in CI, on `dev` builds, when the binary is not named `oar`, inside the 24-hour window, and during the 10-minute retry cooldown after a failure.
+Deciding whether an update is worth it belongs to the agent or the human, not to a timer inside a CLI:
 
-Downloads are SHA-256 verified against the release `checksums.txt`, and mirror routes (`github.com`, `ghfast.top`, `ghproxy.net`, `gh-proxy.com`) are tried in order. Failed attempts retry after 10 minutes, not on every command.
+- **Agent flow:** read `oar --version`, fetch `https://github.com/neko233-com/OpenAgentRule/releases/latest`, and only act when the tag is newer. The release publishes raw per-platform binaries (`oar_v0.3.1_windows_amd64.exe`) next to the archives, so a single download plus `checksums.txt` verification replaces the file; no unzip step.
+- **Human flow:** rerun the installer, or grab the archive from the release page.
 
-oar links no TLS stack of its own: HTTPS is delegated to `curl`, `wget`, or (on Windows) PowerShell, whichever is present first. curl ships with Windows 10+, macOS, and most Linux distributions; if none exists, `oar upgrade` says so instead of failing silently. This is what keeps the binary near 3 MB instead of 6 MB.
-
-| Variable | Effect |
-| --- | --- |
-| `OAR_NO_UPDATE=1` | Disable the automatic check |
-| `OAR_UPDATE_POLICY=off` | Same, by policy name |
-| `OAR_UPDATE_MIRRORS` | Comma-separated prefixes, `off` for direct GitHub only |
-| `OAR_UPDATE_REPO` | Use a fork's releases (`owner/repo`) |
-
-CI environments and `dev` builds never self-replace, and an updater that is not named `oar`/`oar.exe` refuses to touch the file.
+Every release carries `checksums.txt` covering both the archives and the raw binaries, so verification stays possible without a bundled hash library.
 
 ## Quick start
 
@@ -472,7 +462,7 @@ Run `oar help` for the full local command list.
 | `workflow <id> --type team,loop` | Add collaboration protocols |
 | `sync [--check]` | Update or verify every agent entry-point block |
 | `doctor [--json] [--strict]` | Diagnose drift, dependency problems, pending history, and interrupted archives |
-| `upgrade [--check] [--json] [--force]` | Inspect or install the latest release; `--json` for agent decisions |
+| `upgrade` | Print the out-of-band update path (no network, no self-replace) |
 | `ship <id> [--fast] [--from <step>] [--dry-run] [--json]` | Run the project's `ship.steps` chain and record evidence |
 
 ## Repository layout
@@ -515,4 +505,5 @@ The website needs no npm install or build step. Serve `website/` with any static
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 

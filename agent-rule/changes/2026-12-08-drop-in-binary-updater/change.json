@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-08-drop-in-binary-updater",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "internal/cli/**",
+    "internal/update/**"
+  ],
+  "created_at": "2026-12-08T03:22:52.5334451Z"
+}
