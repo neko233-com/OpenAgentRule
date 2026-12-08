@@ -162,4 +162,12 @@ func TestValidateRejectsBadPolicies(t *testing.T) {
 	if ValidEvidenceType("hologram") {
 		t.Fatal("unknown evidence type accepted")
 	}
+	if len(Categories()) == 0 {
+		t.Fatal("categories must not be empty")
+	}
+	for _, category := range Categories() {
+		if !validCategory(category) {
+			t.Fatalf("category %q reported invalid", category)
+		}
+	}
 }

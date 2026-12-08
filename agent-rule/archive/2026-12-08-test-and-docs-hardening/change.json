@@ -1,0 +1,13 @@
+{
+  "id": "test-and-docs-hardening",
+  "capability": "quality",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "README.md",
+    "**/*_test.go",
+    ".github/workflows/**",
+    "scripts/**"
+  ],
+  "created_at": "2026-12-08T03:44:15.3157584Z"
+}

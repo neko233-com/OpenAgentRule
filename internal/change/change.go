@@ -457,10 +457,12 @@ func archiveLocked(project *config.Project, id, agent string, changeLock *change
 		}
 		writes = append(writes, archiveSpecWrite{capability: capability, path: baselinePath, before: baselineBytes, existed: existed, merged: []byte(merged)})
 	}
-	archiveID := time.Now().UTC().Format("2006-01-02") + "-" + id
-	archiveName := archiveID
+	// Change ids are commonly written as 2026-12-08-my-change. Prefixing today's
+	// date again produced 2026-12-08-2026-12-08-my-change, so an id that already
+	// starts with a date is used as its own archive name.
+	archiveName := archiveNameFor(time.Now().UTC(), id)
 	for suffix := 2; fsutil.FileExists(filepath.Join(project.ArchiveDir(), archiveName)) || directoryExists(filepath.Join(project.ArchiveDir(), archiveName)); suffix++ {
-		archiveName = fmt.Sprintf("%s-%d-%s", time.Now().UTC().Format("2006-01-02"), suffix, id)
+		archiveName = fmt.Sprintf("%s-%d", archiveNameFor(time.Now().UTC(), id), suffix)
 	}
 	historyID, err := newHistoryEventID()
 	if err != nil {
@@ -516,6 +518,17 @@ func archiveLocked(project *config.Project, id, agent string, changeLock *change
 func directoryExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
+}
+
+var leadingDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-`)
+
+// archiveNameFor dates an archive exactly once: ids without a date get today's,
+// ids that already carry one keep it so the archive sorts by the change's date.
+func archiveNameFor(now time.Time, id string) string {
+	if leadingDate.MatchString(id) {
+		return id
+	}
+	return now.Format("2006-01-02") + "-" + id
 }
 
 func capabilities(dir string) ([]string, error) {

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$Version = $(if ($env:OAR_VERSION) { $env:OAR_VERSION } else { 'v0.3.1' }),
+    [string]$Version = $(if ($env:OAR_VERSION) { $env:OAR_VERSION } else { 'v0.4.0' }),
     [string]$InstallDir = $(if ($env:OAR_INSTALL_DIR) { $env:OAR_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\oar' }),
     [string]$GithubPrefix = $(if ($env:OAR_GITHUB_PREFIX) { $env:OAR_GITHUB_PREFIX } else { '' }),
     [string]$ReleaseBaseUrl = $(if ($env:OAR_RELEASE_BASE_URL) { $env:OAR_RELEASE_BASE_URL } else { '' }),
@@ -14,7 +14,7 @@ $repo = 'neko233-com/OpenAgentRule'
 $target = 'windows_amd64'
 if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $target = 'windows_arm64' }
 if ($Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$') {
-    throw "Invalid version '$Version'. Expected a release such as v0.3.1."
+    throw "Invalid version '$Version'. Expected a release such as v0.4.0."
 }
 $asset = "oar_${Version}_${target}.zip"
 $baseUrl = "https://github.com/$repo/releases/download/$Version"

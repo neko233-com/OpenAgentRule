@@ -23,12 +23,65 @@ jobs:
           cache: true
       - run: go test ./... -count=1
       - run: go vet ./...
+      - name: Race detector
+        if: matrix.os == 'ubuntu-latest'
+        run: go test -race ./... -count=1
+      - name: Coverage gate (70%)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          set -euo pipefail
+          go test ./... -count=1 -coverprofile=coverage.out
+          pct="$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/,"",$3); print $3}')"
+          echo "total coverage: ${pct}%"
+          awk -v p="$pct" 'BEGIN { exit (p + 0 >= 70) ? 0 : 1 }' || {
+            echo "coverage ${pct}% is below the 70% gate" >&2
+            exit 1
+          }
       - name: Check PowerShell installer syntax
         shell: pwsh
         run: |
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/install.ps1), [ref]$null, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
+  installer-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build a local Windows release asset
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = 'v0.0.1'
+          $name = "oar_${version}_windows_amd64"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version" -o "dist/$name/oar.exe" ./cmd/oar
+          Copy-Item LICENSE "dist/$name/LICENSE"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
+          $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content "dist/checksums.txt" "$hash  $name.zip"
+      - name: Install offline and verify
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./scripts/install.ps1 -Version v0.0.1 -InstallDir "$PWD/install" -ArchiveFile "$PWD/dist/oar_v0.0.1_windows_amd64.zip" -ChecksumsFile "$PWD/dist/checksums.txt"
+          $out = & "$PWD/install/oar.exe" --version
+          if ($out -notmatch 'v0\.0\.1') { throw "unexpected version output: $out" }
+      - name: Reject a bad checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Content bad-checksums.txt ('0' * 64 + "  oar_v0.0.1_windows_amd64.zip")
+          try {
+            ./scripts/install.ps1 -Version v0.0.1 -InstallDir "$PWD/must-not-install" -ArchiveFile "$PWD/dist/oar_v0.0.1_windows_amd64.zip" -ChecksumsFile "$PWD/bad-checksums.txt"
+            throw 'installer accepted a bad checksum'
+          } catch {
+            if ($_.Exception.Message -eq 'installer accepted a bad checksum') { throw }
+            Write-Host "rejected as expected: $($_.Exception.Message)"
+          }
   self-check:
     runs-on: ubuntu-latest
     steps:

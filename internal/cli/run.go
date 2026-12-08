@@ -118,7 +118,10 @@ func displayedVersion() string {
 // runUpgrade prints the out-of-band update path. oar ships no network client, no
 // TLS stack, and no background process, so the binary stays close to an empty Go
 // program; deciding whether an update is worth it belongs to the agent.
-func runUpgrade(_ []string, out io.Writer) error {
+func runUpgrade(args []string, out io.Writer) error {
+	if len(args) > 0 {
+		return fmt.Errorf("usage: oar upgrade")
+	}
 	fmt.Fprintf(out, "oar %s\n", displayedVersion())
 	fmt.Fprintln(out, "")
 	fmt.Fprintln(out, "Updates are out of band: compare this version with")
@@ -1015,6 +1018,9 @@ func runHistory(cwd string, args []string, out io.Writer) error {
 	limit := flags.Int("limit", 20, "maximum recent events; 0 for all")
 	if err := parse(flags, args); err != nil {
 		return err
+	}
+	if flags.NArg() != 0 {
+		return fmt.Errorf("usage: oar history [--limit 20]")
 	}
 	p, err := loadProject(cwd)
 	if err != nil {

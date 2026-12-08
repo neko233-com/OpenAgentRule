@@ -1,5 +1,7 @@
 # OpenAgentRule
 
+English | [简体中文](README-CN.md)
+
 **One rule system for every agent, every teammate, and every domain.**
 
 OpenAgentRule (`oar`) is a generic, specification-driven development CLI. It keeps one explicit, reviewable change model — a task or requirement delta, bounded workstreams, acceptance evidence, an archive — for any repository, agent, or teammate.
@@ -12,7 +14,7 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
 - **Single Go binary** for Windows, macOS, and Linux — 2.72 MB on Windows (1.17 MB as the zip); no npm, Node, Python, runtime package manager, TLS stack, or background updater.
-- **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no network on the normal path. Updates stage in a detached process and apply on the next run, so a short command never waits.
+- **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no background process, and no network on any path. Updating is an explicit agent or human action, so a short command never waits on a download.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
 - **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
@@ -47,7 +49,7 @@ Invoke-WebRequest -UseBasicParsing `
   https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
   -OutFile .\install-oar.ps1
 notepad .\install-oar.ps1
-.\install-oar.ps1 -Version v0.3.0
+.\install-oar.ps1 -Version v0.4.0
 oar --version
 ```
 
@@ -65,7 +67,7 @@ oar --version
 
 The default directory is `~/.local/bin`. Set `OAR_INSTALL_DIR` to change it.
 
-The installers download a release archive and `checksums.txt`, verify SHA-256 **before** copying the binary, and refuse to install on a mismatch. They do not modify shell profiles. The scripts select Windows amd64/arm64, Linux amd64/arm64, and macOS amd64/arm64. The default is the current stable release, `v0.3.0`.
+The installers download a release archive and `checksums.txt`, verify SHA-256 **before** copying the binary, and refuse to install on a mismatch. They do not modify shell profiles. The scripts select Windows amd64/arm64, Linux amd64/arm64, and macOS amd64/arm64. The default is the current stable release, `v0.4.0`.
 
 ### Go
 
@@ -98,11 +100,11 @@ go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
 
 ### Manual download and checksum verification
 
-If you cannot download or execute the installer script, download the correct archive from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases) and unpack it manually. Replace `v0.3.0` with the version you intend to install and verify the asset name.
+If you cannot download or execute the installer script, download the correct archive from [GitHub Releases](https://github.com/neko233-com/OpenAgentRule/releases) and unpack it manually. Replace `v0.4.0` with the version you intend to install and verify the asset name.
 
 ```powershell
 # Example for Windows amd64; run in the directory containing the downloaded files.
-$version = 'v0.3.0'
+$version = 'v0.4.0'
 $asset = "oar_${version}_windows_amd64.zip"
 $line = Get-Content .\checksums.txt | Where-Object {
   $parts = $_.Trim() -split '\s+', 2
@@ -117,8 +119,8 @@ Expand-Archive .\$asset -DestinationPath .\oar-unpacked
 
 ```bash
 # Example for Linux amd64; use the matching asset for your OS/architecture.
-grep '  oar_v0.3.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
-tar -xzf oar_v0.3.0_linux_amd64.tar.gz
+grep '  oar_v0.4.0_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+tar -xzf oar_v0.4.0_linux_amd64.tar.gz
 ```
 
 The Release workflow publishes Windows/Linux/macOS archives for amd64 and arm64 plus `checksums.txt`.
@@ -129,22 +131,22 @@ If GitHub release downloads are unavailable, an HTTPS reverse-proxy prefix may b
 # Example only: public prefixes are third-party services, not OAR mirrors or guarantees.
 # gh-proxy.com returned checksums.txt in one probe on 2026-12-07; availability varies.
 # Confirm the current service and your organization's policy before use.
-OAR_GITHUB_PREFIX='https://gh-proxy.com/' OAR_VERSION=v0.3.0 sh install-oar.sh
+OAR_GITHUB_PREFIX='https://gh-proxy.com/' OAR_VERSION=v0.4.0 sh install-oar.sh
 ```
 
 ```powershell
 $env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
-.\install-oar.ps1 -Version v0.3.0
+.\install-oar.ps1 -Version v0.4.0
 ```
 
 If a prefix fails, retry the official URL or another independently administered source; do not keep switching proxies blindly. Enterprise teams can host the six archives and `checksums.txt` internally:
 
 ```bash
-OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.3.0' sh install-oar.sh
+OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.4.0' sh install-oar.sh
 ```
 
 ```powershell
-.\install-oar.ps1 -Version v0.3.0 -ReleaseBaseUrl 'https://artifacts.example.com/oar/v0.3.0'
+.\install-oar.ps1 -Version v0.4.0 -ReleaseBaseUrl 'https://artifacts.example.com/oar/v0.4.0'
 ```
 
 ### Offline / air-gapped installation
@@ -155,14 +157,14 @@ OAR_RELEASE_BASE_URL='https://artifacts.example.com/oar/v0.3.0' sh install-oar.s
 4. Run the installer with the local archive and checksum file, or manually unpack and place `oar`/`oar.exe` on PATH.
 
 ```bash
-OAR_ARCHIVE_FILE=/path/to/oar_v0.3.0_linux_amd64.tar.gz \
+OAR_ARCHIVE_FILE=/path/to/oar_v0.4.0_linux_amd64.tar.gz \
 OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
 sh install-oar.sh
 ```
 
 ```powershell
-.\install-oar.ps1 -Version v0.3.0 `
-  -ArchiveFile C:\path\to\oar_v0.3.0_windows_amd64.zip `
+.\install-oar.ps1 -Version v0.4.0 `
+  -ArchiveFile C:\path\to\oar_v0.4.0_windows_amd64.zip `
   -ChecksumsFile C:\path\to\trusted\checksums.txt
 ```
 
@@ -173,13 +175,13 @@ sh install-oar.sh
 `oar` reports its version and nothing else. There is no HTTP client, no TLS stack, no background process, and no update state on disk — the binary is the whole program, which is what keeps it around 2.72 MB instead of 6 MB.
 
 ```bash
-oar --version   # oar 0.3.1
+oar --version   # oar 0.4.0
 oar upgrade     # prints the out-of-band update commands, touches no network
 ```
 
 Deciding whether an update is worth it belongs to the agent or the human, not to a timer inside a CLI:
 
-- **Agent flow:** read `oar --version`, fetch `https://github.com/neko233-com/OpenAgentRule/releases/latest`, and only act when the tag is newer. The release publishes raw per-platform binaries (`oar_v0.3.1_windows_amd64.exe`) next to the archives, so a single download plus `checksums.txt` verification replaces the file; no unzip step.
+- **Agent flow:** read `oar --version`, fetch `https://github.com/neko233-com/OpenAgentRule/releases/latest`, and only act when the tag is newer. The release publishes raw per-platform binaries (`oar_v0.4.0_windows_amd64.exe`) next to the archives, so a single download plus `checksums.txt` verification replaces the file; no unzip step.
 - **Human flow:** rerun the installer, or grab the archive from the release page.
 
 Every release carries `checksums.txt` covering both the archives and the raw binaries, so verification stays possible without a bundled hash library.
@@ -240,7 +242,7 @@ oar doctor                      # diagnose drift, dependencies, and recovery sta
     "steps": [
       {"name": "build", "run": "go build -trimpath -o dist/oar.exe ./cmd/oar"},
       {"name": "test", "run": "go test ./... -count=1"},
-      {"name": "publish", "run": "gh release create v0.3.0 dist/* --generate-notes"}
+      {"name": "publish", "run": "gh release create v0.4.0 dist/* --generate-notes"}
     ]
   }
 }
@@ -505,6 +507,7 @@ The website needs no npm install or build step. Serve `website/` with any static
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
 
 
