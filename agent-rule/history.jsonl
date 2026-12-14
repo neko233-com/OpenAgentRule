@@ -63,3 +63,5 @@
 {"id":"a0ffdba9ea25a2eab8dc5f8e58ae5549","time":"2026-12-14T16:44:27.9830463Z","action":"proposed","change":"agent-self-bootstrap","details":"self-update"}
 {"id":"a9b73eaab0d0e2a8912ef0f9cc205c30","time":"2026-12-14T16:46:34.4175145Z","action":"completed-task","change":"agent-self-bootstrap","agent":"dogfood","details":"2.2"}
 {"id":"00a3facf85dbc3cf5a53fc99062d22f4","time":"2026-12-14T16:46:34.4575936Z","action":"archived","change":"agent-self-bootstrap","agent":"dogfood","details":"2026-12-14-agent-self-bootstrap"}
+{"id":"99a1fc85434c3332856ab770ba541d91","time":"2026-12-14T16:48:28.110186Z","action":"proposed","change":"normalize-agent-eol","details":"agent-sync"}
+{"id":"c3e233836a60acf37c1dd2f66b887ed4","time":"2026-12-14T16:49:20.7378845Z","action":"archived","change":"normalize-agent-eol","agent":"dogfood","details":"2026-12-14-normalize-agent-eol"}

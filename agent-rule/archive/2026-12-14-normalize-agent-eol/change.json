@@ -1,0 +1,12 @@
+{
+  "id": "normalize-agent-eol",
+  "capability": "agent-sync",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "internal/sync/**",
+    "agent-rule/**",
+    ".gitattributes"
+  ],
+  "created_at": "2026-12-14T16:48:28.0928144Z"
+}
