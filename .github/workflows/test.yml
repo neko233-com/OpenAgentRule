@@ -59,13 +59,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = 'v0.0.1'
           $name = "oar_${version}_windows_amd64"
-          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
-          go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=$version" -o "dist/$name/oar.exe" ./cmd/oar
-          Copy-Item LICENSE "dist/$name/LICENSE"
-          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
+          New-Item -ItemType Directory -Force -Path ".pkg/$name" | Out-Null
+          go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=$version" -o ".pkg/$name/oar.exe" ./cmd/oar
+          Copy-Item LICENSE ".pkg/$name/LICENSE"
+          Compress-Archive -Path ".pkg/$name" -DestinationPath "dist/$name.zip" -Force
+          Copy-Item ".pkg/$name/oar.exe" "dist/oar_$version`_windows_amd64.exe"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
           $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content "dist/checksums.txt" "$hash  $name.zip"
-          Copy-Item "dist/$name/oar.exe" "dist/oar_$version`_windows_amd64.exe"
           $rawHash = (Get-FileHash "dist/oar_$version`_windows_amd64.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
           Add-Content "dist/checksums.txt" "$rawHash  oar_$version`_windows_amd64.exe"
       - name: Install offline and verify
@@ -99,6 +100,7 @@ jobs:
         shell: pwsh
         env:
           OAR_LAUNCH_BASE: ${{ github.workspace }}/dist
+          OAR_LAUNCH_VERSION: v0.0.1
           OAR_BIN: ""
           OAR_NO_UPDATE: "1"
           LOCALAPPDATA: ${{ github.workspace }}/launcher-cache
@@ -157,13 +159,13 @@ jobs:
           version=v0.0.1
           echo "VERSION=$version" >> "$GITHUB_ENV"
           name="oar_${version}_linux_amd64"
-          mkdir -p "dist/$name"
+          mkdir -p ".pkg/$name"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
             -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version} -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=${version}" \
-            -o "dist/$name/oar" ./cmd/oar
-          cp LICENSE "dist/$name/LICENSE"
-          cp "dist/$name/oar" "dist/oar_${version}_linux_amd64"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
+            -o ".pkg/$name/oar" ./cmd/oar
+          cp LICENSE ".pkg/$name/LICENSE"
+          cp ".pkg/$name/oar" "dist/oar_${version}_linux_amd64"
+          tar -C .pkg -czf "dist/$name.tar.gz" "$name"
           (cd dist && sha256sum "$name.tar.gz" "oar_${version}_linux_amd64" > checksums.txt)
       - name: Install offline and verify
         env:
@@ -178,6 +180,7 @@ jobs:
       - name: Exercise project-local launcher without global oar
         env:
           OAR_LAUNCH_BASE: ${{ github.workspace }}/dist
+          OAR_LAUNCH_VERSION: v0.0.1
           OAR_BIN: ""
           OAR_NO_UPDATE: "1"
           XDG_CACHE_HOME: ${{ github.workspace }}/launcher-cache
