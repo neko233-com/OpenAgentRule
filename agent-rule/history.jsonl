@@ -58,3 +58,5 @@
 {"id":"a8890286bff93a9a826ed8df8754d6d6","time":"2026-12-14T16:33:19.9365055Z","action":"archived","change":"fix-local-update-ci","agent":"dogfood","details":"2026-12-14-fix-local-update-ci"}
 {"id":"9a6c5fa6a82077e2becc77a62e0bdffe","time":"2026-12-14T16:35:09.2192824Z","action":"proposed","change":"fix-bootstrap-test-assertion","details":"self-update"}
 {"id":"72240d722109ba593bafde317258c55a","time":"2026-12-14T16:35:10.4573767Z","action":"archived","change":"fix-bootstrap-test-assertion","agent":"dogfood","details":"2026-12-14-fix-bootstrap-test-assertion"}
+{"id":"a090a9daf6de8f9109ac87b55929cb85","time":"2026-12-14T16:38:27.600926Z","action":"proposed","change":"fix-route-test-race","details":"self-update"}
+{"id":"c4b4787be496da6708f01f3576b9ae26","time":"2026-12-14T16:38:27.7228617Z","action":"archived","change":"fix-route-test-race","agent":"dogfood","details":"2026-12-14-fix-route-test-race"}

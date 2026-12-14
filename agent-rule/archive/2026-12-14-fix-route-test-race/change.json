@@ -1,0 +1,11 @@
+{
+  "id": "fix-route-test-race",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "scope": [
+    "internal/update/**",
+    "agent-rule/**"
+  ],
+  "created_at": "2026-12-14T16:38:27.5847228Z"
+}

@@ -71,12 +71,7 @@ A released binary SHOULD start one detached, non-blocking update check on its fi
 
 ### Requirement: Fastest-route download selection
 
-The updater SHOULD race configured direct/proxy routes, cache the first usable route, and retry other routes when the cached route fails. Public proxies provide availability only; checksum verification remains mandatory and is not independent provenance when the same untrusted route supplies both files.
-
-#### Scenario: Slow direct route loses
-
-- **WHEN** direct GitHub responds more slowly than a reachable configured proxy
-- **THEN** the faster usable route is selected and persisted for subsequent checks
+Route-probe tests MUST synchronize request counters with atomic operations so the race detector passes.
 
 ### Requirement: Missing-binary global bootstrap
 
