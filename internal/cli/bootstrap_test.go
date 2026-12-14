@@ -28,7 +28,7 @@ func TestBootstrapScriptsAreGlobalAndResolveLatest(t *testing.T) {
 			t.Fatal(err)
 		}
 		script := string(raw)
-		for _, token := range []string{"latest", "api.github.com/repos/neko233-com/OpenAgentRule/releases/latest", ".local/bin", ".profile"} {
+		for _, token := range []string{"latest", "$repo", "releases/latest", ".local/bin", ".profile"} {
 			if !strings.Contains(script, token) {
 				t.Errorf("install.sh missing %q", token)
 			}

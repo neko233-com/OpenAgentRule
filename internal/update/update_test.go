@@ -270,6 +270,25 @@ func TestApplyStagedIgnoresMissingPending(t *testing.T) {
 	ApplyStaged("dev", io.Discard)
 }
 
+func TestReleaseURLAcceptsFlatLocalArtifactDirectory(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "checksums.txt"), []byte("hash\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := releaseURL(root, "v9.9.9")
+	if !strings.HasSuffix(got, "/") || strings.Contains(got, "v9.9.9/v9.9.9") {
+		t.Fatalf("flat local root produced %q", got)
+	}
+	if !strings.HasPrefix(got, "file://") {
+		t.Fatalf("local path must become file URL: %q", got)
+	}
+	nested := t.TempDir()
+	got = releaseURL(nested, "v9.9.9")
+	if !strings.HasSuffix(got, "/v9.9.9/") {
+		t.Fatalf("tagged root should append version: %q", got)
+	}
+}
+
 func TestLatestOverrideSupportsOfflineStaging(t *testing.T) {
 	t.Setenv("OAR_UPDATE_LATEST", "v9.9.9")
 	tag, err := LatestTag(context.Background(), DefaultRepo, []string{"off"})

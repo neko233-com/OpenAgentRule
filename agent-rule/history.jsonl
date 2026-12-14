@@ -53,3 +53,6 @@
 {"id":"c848a12499f9b306f48c967f00d17a97","time":"2026-12-08T03:44:15.832388Z","action":"archived","change":"test-and-docs-hardening","agent":"agent","details":"2026-12-08-test-and-docs-hardening"}
 {"id":"99ad7080c170b018f8190ae0ef0a96d3","time":"2026-12-14T16:11:29.9986345Z","action":"proposed","change":"global-bootstrap-background-update","details":"self-update"}
 {"id":"55b1e11b87636c0378a24391ca748547","time":"2026-12-14T16:28:23.7073251Z","action":"archived","change":"global-bootstrap-background-update","agent":"dogfood","details":"2026-12-14-global-bootstrap-background-update"}
+{"id":"e5d023bf2fea14100456f2760e774424","time":"2026-12-14T16:32:00.3348105Z","action":"proposed","change":"fix-local-update-ci","details":"self-update"}
+{"id":"b84f223da88160f33cc3b62a93a69534","time":"2026-12-14T16:33:19.898813Z","action":"completed-task","change":"fix-local-update-ci","agent":"dogfood","details":"2.2"}
+{"id":"a8890286bff93a9a826ed8df8754d6d6","time":"2026-12-14T16:33:19.9365055Z","action":"archived","change":"fix-local-update-ci","agent":"dogfood","details":"2026-12-14-fix-local-update-ci"}

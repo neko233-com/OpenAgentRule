@@ -393,6 +393,33 @@ func releaseBase(base, repo string) string {
 	return strings.TrimSuffix(base, "/")
 }
 
+// releaseURL joins a tag-less release root and a tag. Local filesystem roots
+// may be passed as plain paths or file:// URLs.
+func releaseURL(root, tag string) string {
+	root = strings.TrimSuffix(root, "/")
+	if strings.HasPrefix(root, "file://") {
+		return root + "/" + tag + "/"
+	}
+	if info, err := os.Stat(root); err == nil && info.IsDir() {
+		if _, err := os.Stat(filepath.Join(root, "checksums.txt")); err == nil {
+			return pathToFileURL(root) + "/"
+		}
+	}
+	return root + "/" + tag + "/"
+}
+
+func pathToFileURL(path string) string {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		absolute = path
+	}
+	slash := filepath.ToSlash(absolute)
+	if !strings.HasPrefix(slash, "/") {
+		slash = "/" + slash
+	}
+	return "file://" + slash
+}
+
 type staged struct {
 	Version  string `json:"version"`
 	Asset    string `json:"asset"`
@@ -403,7 +430,7 @@ type staged struct {
 func stageRelease(ctx context.Context, baseRoot, tag string, mirrors []string, out io.Writer) (staged, error) {
 	version := NormalizeVersion(tag)
 	asset := AssetName(tag, runtime.GOOS, runtime.GOARCH)
-	base := strings.TrimSuffix(baseRoot, "/") + "/" + tag + "/"
+	base := releaseURL(baseRoot, tag)
 	dir, err := cacheDir()
 	if err != nil {
 		return staged{}, err
