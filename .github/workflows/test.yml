@@ -59,7 +59,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = 'v0.0.1'
           $name = "oar_${version}_windows_amd64"
-          New-Item -ItemType Directory -Force -Path ".pkg/$name" | Out-Null
+          New-Item -ItemType Directory -Force -Path dist, ".pkg/$name" | Out-Null
           go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=$version" -o ".pkg/$name/oar.exe" ./cmd/oar
           Copy-Item LICENSE ".pkg/$name/LICENSE"
           Compress-Archive -Path ".pkg/$name" -DestinationPath "dist/$name.zip" -Force
@@ -159,7 +159,7 @@ jobs:
           version=v0.0.1
           echo "VERSION=$version" >> "$GITHUB_ENV"
           name="oar_${version}_linux_amd64"
-          mkdir -p ".pkg/$name"
+          mkdir -p "dist" ".pkg/$name"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
             -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version} -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=${version}" \
             -o ".pkg/$name/oar" ./cmd/oar
