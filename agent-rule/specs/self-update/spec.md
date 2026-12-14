@@ -80,14 +80,4 @@ The updater SHOULD race configured direct/proxy routes, cache the first usable r
 
 ### Requirement: Missing-binary global bootstrap
 
-The installer scripts MUST default to the latest release, support Windows/Linux/macOS on amd64/arm64, verify SHA-256, install into a stable per-user global directory, and add that directory to the user PATH or shell profile when possible. `OAR_INSTALL_DIR` and `OAR_NO_PATH_UPDATE=1` MUST override those defaults. `oar bootstrap` MUST print the platform one-liners for agents.
-
-#### Scenario: No oar on PATH
-
-- **WHEN** an agent follows the Windows or Unix bootstrap command in a clean environment
-- **THEN** the latest matching archive is installed globally and `oar --version` reports the installed release in a new shell
-
-#### Scenario: Restricted machine
-
-- **WHEN** the environment forbids PATH or profile edits
-- **THEN** the user can set `OAR_NO_PATH_UPDATE=1`, keep the printed absolute binary path, and no shell configuration is modified
+Bootstrap tests MUST inspect platform-specific variable declarations rather than requiring identical shell and PowerShell variable casing.

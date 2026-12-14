@@ -56,3 +56,5 @@
 {"id":"e5d023bf2fea14100456f2760e774424","time":"2026-12-14T16:32:00.3348105Z","action":"proposed","change":"fix-local-update-ci","details":"self-update"}
 {"id":"b84f223da88160f33cc3b62a93a69534","time":"2026-12-14T16:33:19.898813Z","action":"completed-task","change":"fix-local-update-ci","agent":"dogfood","details":"2.2"}
 {"id":"a8890286bff93a9a826ed8df8754d6d6","time":"2026-12-14T16:33:19.9365055Z","action":"archived","change":"fix-local-update-ci","agent":"dogfood","details":"2026-12-14-fix-local-update-ci"}
+{"id":"9a6c5fa6a82077e2becc77a62e0bdffe","time":"2026-12-14T16:35:09.2192824Z","action":"proposed","change":"fix-bootstrap-test-assertion","details":"self-update"}
+{"id":"72240d722109ba593bafde317258c55a","time":"2026-12-14T16:35:10.4573767Z","action":"archived","change":"fix-bootstrap-test-assertion","agent":"dogfood","details":"2026-12-14-fix-bootstrap-test-assertion"}
