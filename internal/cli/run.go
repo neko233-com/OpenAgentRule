@@ -20,6 +20,7 @@ import (
 	"github.com/neko233-com/OpenAgentRule/internal/config"
 	"github.com/neko233-com/OpenAgentRule/internal/domain"
 	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
+	"github.com/neko233-com/OpenAgentRule/internal/launch"
 	oarSync "github.com/neko233-com/OpenAgentRule/internal/sync"
 	"github.com/neko233-com/OpenAgentRule/internal/templates"
 	"github.com/neko233-com/OpenAgentRule/internal/update"
@@ -248,6 +249,13 @@ func runInit(cwd string, args []string, out io.Writer) error {
 		return err
 	}
 	if !*global {
+		launchers, err := launch.Update(configDir, false)
+		if err != nil {
+			return err
+		}
+		for _, relative := range launchers {
+			fmt.Fprintf(out, "Project launcher: %s\n", filepath.Join(config.DirName, relative))
+		}
 		changed, err := oarSync.Update(&p, false)
 		if err != nil {
 			return err

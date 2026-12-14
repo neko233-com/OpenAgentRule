@@ -65,3 +65,6 @@
 {"id":"00a3facf85dbc3cf5a53fc99062d22f4","time":"2026-12-14T16:46:34.4575936Z","action":"archived","change":"agent-self-bootstrap","agent":"dogfood","details":"2026-12-14-agent-self-bootstrap"}
 {"id":"99a1fc85434c3332856ab770ba541d91","time":"2026-12-14T16:48:28.110186Z","action":"proposed","change":"normalize-agent-eol","details":"agent-sync"}
 {"id":"c3e233836a60acf37c1dd2f66b887ed4","time":"2026-12-14T16:49:20.7378845Z","action":"archived","change":"normalize-agent-eol","agent":"dogfood","details":"2026-12-14-normalize-agent-eol"}
+{"id":"a420b5952720a041796c858124318751","time":"2026-12-14T16:58:42.5419442Z","action":"proposed","change":"project-local-oar-launcher","details":"self-update"}
+{"id":"757808ed8af175349244bffb0e557094","time":"2026-12-14T17:08:00.6201942Z","action":"completed-task","change":"project-local-oar-launcher","agent":"dogfood","details":"3.1"}
+{"id":"7fba22605c0408aa9b2a8c39ecdc2fd2","time":"2026-12-14T17:08:00.6534813Z","action":"archived","change":"project-local-oar-launcher","agent":"dogfood","details":"2026-12-14-project-local-oar-launcher"}

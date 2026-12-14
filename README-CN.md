@@ -170,9 +170,33 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` 只是提供预期哈希；它不会让一份不可信的校验和文件变得可信。既没有 Go 也没有预编译二进制时，替代方案是把源码引入受控构建环境，用 `CGO_ENABLED=0 go build ./cmd/oar` 自行构建。
 
-### 缺少 `oar` 时：全局引导安装
+### 缺少 `oar`：优先使用项目内引导器（推荐）
 
-Agent 或用户在项目中发现没有 `oar` 时，按平台执行一条命令。安装脚本默认解析最新 release，自动选择 Windows/Linux/macOS × amd64/arm64，校验 SHA-256，并安装到稳定的用户级全局目录：
+本版本初始化的项目会在 `agent-rule/bin/` 下生成三个可提交的小脚本：
+
+```text
+agent-rule/bin/oar                 # Linux/macOS POSIX 入口
+agent-rule/bin/oar.cmd             # Windows 入口
+agent-rule/bin/oar-bootstrap.ps1   # Windows 下载/校验/执行辅助脚本
+```
+
+即使电脑没有全局 `oar`，Agent 也可直接在项目根目录运行：
+
+```powershell
+# Windows
+.\agent-rule\bin\oar.cmd status
+```
+
+```bash
+# Linux/macOS
+./agent-rule/bin/oar status
+```
+
+引导器依次查找 `OAR_BIN`、用户级版本缓存和已有全局安装；都没有时，会选择 GitHub 直连/代理路线，下载对应平台裸二进制，使用系统内置哈希能力校验 `checksums.txt` 后执行。下载提示写入 stderr，不会污染 `--json` 输出。只提交脚本，不要提交下载的二进制。`oar sync` 会更新引导器，`oar sync --check` 会检测漂移。
+
+受限网络可将 `OAR_LAUNCH_BASE` 指向可信的本地/内网 release 目录（其中包含 `oar_<version>_<os>_<arch>[.exe]` 与 `checksums.txt`），或用 `OAR_BIN` 指定已有可执行文件。引导器内嵌版本随每次发布更新。
+
+如果不使用项目内引导器，也可以执行全局安装。安装脚本默认解析最新 release，自动选择 Windows/Linux/macOS × amd64/arm64，校验 SHA-256，并安装到稳定的用户级全局目录：
 
 ```powershell
 # Windows：%LOCALAPPDATA%\Programs\oar，并尽可能加入用户 PATH。

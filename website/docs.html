@@ -63,7 +63,14 @@
     <section class="doc-section" id="installation">
       <h2 data-en="Installation and China network options">安装与国内网络加速</h2>
       <p data-en="OAR is a single Go binary with no runtime package-manager dependency. Release builds use CGO_ENABLED=0. Verified author environment: Go 1.27.4 on Windows amd64.">OAR 是单个 Go 二进制，运行时不依赖任何包管理器。Release 构建使用 `CGO_ENABLED=0`；作者验证环境为 Windows amd64 + Go 1.27.4。</p>
-      <h3 data-en="One-command global bootstrap (no oar yet)">缺少 oar 时：一条命令全局安装</h3>
+      <h3 data-en="No global oar? Use the checked-in project launcher">没有全局 oar？直接用项目内引导器</h3>
+      <pre><code># Windows from the project root
+.\agent-rule\bin\oar.cmd status
+
+# Linux/macOS from the project root
+./agent-rule/bin/oar status</code></pre>
+      <p data-en="`oar init` and `oar sync` generate `agent-rule/bin/oar`, `oar.cmd`, and `oar-bootstrap.ps1`. Commit these scripts. They locate OAR_BIN, a per-user version cache, or a global install; otherwise they download the platform raw binary, verify SHA-256 with built-in OS hashing, and run it. Set OAR_LAUNCH_BASE to a trusted local/internal release directory in restricted networks.">`oar init` 与 `oar sync` 会生成并维护 `agent-rule/bin/oar`、`oar.cmd`、`oar-bootstrap.ps1`，应提交这些脚本。它们依次查找 `OAR_BIN`、用户级版本缓存和全局安装；否则自动下载平台裸二进制，用系统内置哈希能力校验 SHA-256 后执行。受限网络可用 `OAR_LAUNCH_BASE` 指向可信的本地/内网 release 目录。</p>
+      <h3 data-en="One-command global bootstrap (alternative)">一条命令全局安装（备选）</h3>
       <pre><code># Windows: latest release + user PATH
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex"
 

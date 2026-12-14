@@ -60,7 +60,7 @@ jobs:
           $version = 'v0.0.1'
           $name = "oar_${version}_windows_amd64"
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
-          go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version" -o "dist/$name/oar.exe" ./cmd/oar
+          go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=$version -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=$version" -o "dist/$name/oar.exe" ./cmd/oar
           Copy-Item LICENSE "dist/$name/LICENSE"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
           $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -95,6 +95,22 @@ jobs:
           Set-Content -LiteralPath (Join-Path $cacheRoot 'pending.json') -Value '{bad json'
           & $exe status | Out-Null
           Write-Host 'malformed pending update ignored'
+      - name: Exercise project-local launcher without global oar
+        shell: pwsh
+        env:
+          OAR_LAUNCH_BASE: ${{ github.workspace }}/dist
+          OAR_BIN: ""
+          OAR_NO_UPDATE: "1"
+          LOCALAPPDATA: ${{ github.workspace }}/launcher-cache
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $project = Join-Path $env:RUNNER_TEMP 'consumer-project'
+          New-Item -ItemType Directory -Force -Path (Join-Path $project 'agent-rule\bin') | Out-Null
+          Copy-Item agent-rule/bin/* (Join-Path $project 'agent-rule\bin') -Force
+          $env:Path = 'C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Windows'
+          $out = & (Join-Path $project 'agent-rule\bin\oar.cmd') --version
+          if ($LASTEXITCODE -ne 0) { throw 'project launcher failed' }
+          if ($out -notmatch 'v0\.0\.1') { throw "launcher version mismatch: $out" }
       - name: Reject a bad checksum
         shell: pwsh
         run: |
@@ -138,34 +154,50 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --tags --force --depth=1 origin
-          version="$(git tag -l 'v*' --sort=-v:refname | head -n 1)"
+          version=v0.0.1
           echo "VERSION=$version" >> "$GITHUB_ENV"
           name="oar_${version}_linux_amd64"
           mkdir -p "dist/$name"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-            -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version}" \
+            -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version} -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=${version}" \
             -o "dist/$name/oar" ./cmd/oar
           cp LICENSE "dist/$name/LICENSE"
+          cp "dist/$name/oar" "dist/oar_${version}_linux_amd64"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
-          (cd dist && sha256sum "$name.tar.gz" > checksums.txt)
+          (cd dist && sha256sum "$name.tar.gz" "oar_${version}_linux_amd64" > checksums.txt)
       - name: Install offline and verify
         env:
-          OAR_VERSION: ${{ env.VERSION }}
-          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_${{ env.VERSION }}_linux_amd64.tar.gz
+          OAR_VERSION: v0.0.1
+          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_v0.0.1_linux_amd64.tar.gz
           OAR_CHECKSUMS_FILE: ${{ github.workspace }}/dist/checksums.txt
           OAR_INSTALL_DIR: ${{ github.workspace }}/install
         run: |
           set -euo pipefail
           sh scripts/install.sh
-          "$OAR_INSTALL_DIR/oar" --version | grep -F "$VERSION"
+          "$OAR_INSTALL_DIR/oar" --version | grep -F 'v0.0.1'
+      - name: Exercise project-local launcher without global oar
+        env:
+          OAR_LAUNCH_BASE: ${{ github.workspace }}/dist
+          OAR_BIN: ""
+          OAR_NO_UPDATE: "1"
+          XDG_CACHE_HOME: ${{ github.workspace }}/launcher-cache
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/consumer-project"
+          mkdir -p "$project/agent-rule/bin"
+          cp agent-rule/bin/oar "$project/agent-rule/bin/oar"
+          chmod +x "$project/agent-rule/bin/oar"
+          out="$(env PATH=/usr/bin:/bin "$project/agent-rule/bin/oar" --version)"
+          printf '%s\n' "$out"
+          printf '%s' "$out" | grep -F 'v0.0.1'
       - name: Reject a bad checksum
         env:
-          OAR_VERSION: ${{ env.VERSION }}
-          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_${{ env.VERSION }}_linux_amd64.tar.gz
+          OAR_VERSION: v0.0.1
+          OAR_ARCHIVE_FILE: ${{ github.workspace }}/dist/oar_v0.0.1_linux_amd64.tar.gz
           OAR_INSTALL_DIR: ${{ github.workspace }}/must-not-install
         run: |
           set -euo pipefail
-          printf '0000000000000000000000000000000000000000000000000000000000000000  oar_%s_linux_amd64.tar.gz\n' "$VERSION" > bad-checksums.txt
+          printf '0000000000000000000000000000000000000000000000000000000000000000  oar_v0.0.1_linux_amd64.tar.gz\n' > bad-checksums.txt
           if OAR_CHECKSUMS_FILE="$PWD/bad-checksums.txt" sh scripts/install.sh; then
             echo "installer accepted a bad checksum" >&2
             exit 1

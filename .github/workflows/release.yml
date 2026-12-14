@@ -33,7 +33,7 @@ jobs:
               mkdir -p "$work"
               ext=""
               if [ "$os" = windows ]; then ext=".exe"; fi
-              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version}" -o "$work/oar$ext" ./cmd/oar
+              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X github.com/neko233-com/OpenAgentRule/internal/cli.version=${version} -X github.com/neko233-com/OpenAgentRule/internal/launch.DefaultVersion=${version}" -o "$work/oar$ext" ./cmd/oar
               cp LICENSE "$work/LICENSE"
               cp "$work/oar$ext" "dist/${name}${ext}"
               if [ "$os" = windows ]; then

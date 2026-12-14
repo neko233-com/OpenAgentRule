@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/neko233-com/OpenAgentRule/internal/config"
+	"github.com/neko233-com/OpenAgentRule/internal/launch"
 )
 
 func TestUpdateWritesEveryAgentEntryAndDetectsDrift(t *testing.T) {
@@ -16,8 +17,8 @@ func TestUpdateWritesEveryAgentEntryAndDetectsDrift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(changed) != len(Targets()) {
-		t.Fatalf("expected %d targets, updated %d: %v", len(Targets()), len(changed), changed)
+	if len(changed) != len(Targets())+len(launch.Files()) {
+		t.Fatalf("expected %d changes, updated %d: %v", len(Targets())+len(launch.Files()), len(changed), changed)
 	}
 	for _, target := range Targets() {
 		path := filepath.Join(root, filepath.FromSlash(target.Path))

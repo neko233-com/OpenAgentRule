@@ -170,9 +170,33 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` supplies the expected hashes; it does not make an untrusted checksum file trustworthy. Without Go or a prebuilt binary, the alternative is to vendor the source and build with `CGO_ENABLED=0 go build ./cmd/oar` in a controlled build environment.
 
-### Missing `oar`: global bootstrap
+### Missing `oar`: project-local launcher (recommended)
 
-If an agent or user reaches a project without `oar`, run one platform command. Both installers default to the latest release, select Windows/Linux/macOS × amd64/arm64, verify SHA-256, and install into a stable per-user global directory:
+Projects initialized by this release contain three tiny, committable scripts under `agent-rule/bin/`:
+
+```text
+agent-rule/bin/oar                 # Linux/macOS POSIX launcher
+agent-rule/bin/oar.cmd             # Windows entry point
+agent-rule/bin/oar-bootstrap.ps1   # Windows download/hash/exec helper
+```
+
+An agent does **not** need a global `oar`. From the project root it can run:
+
+```powershell
+# Windows
+.\agent-rule\bin\oar.cmd status
+```
+
+```bash
+# Linux/macOS
+./agent-rule/bin/oar status
+```
+
+The launcher first uses `OAR_BIN`, then the per-user versioned cache, then an existing global installation. If none exists it selects GitHub/direct proxy routes, downloads the matching raw binary, verifies `checksums.txt` with built-in OS hashing, and executes it. Download progress goes to stderr so `--json` output remains clean. Commit only the scripts, never the downloaded binary. `oar sync` keeps them current and `oar sync --check` detects drift.
+
+For restricted networks, set `OAR_LAUNCH_BASE` to a trusted local or internal release directory containing `oar_<version>_<os>_<arch>[.exe]` and `checksums.txt`; set `OAR_BIN=/absolute/path/to/oar` to use an existing executable. The embedded launcher version is bumped with each release.
+
+For a machine-wide install without using the project launcher, both installers default to the latest release, select Windows/Linux/macOS × amd64/arm64, verify SHA-256, and install into a stable per-user global directory:
 
 ```powershell
 # Windows: %LOCALAPPDATA%\Programs\oar, added to the user PATH when possible.

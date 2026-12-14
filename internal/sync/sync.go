@@ -9,6 +9,7 @@ import (
 
 	"github.com/neko233-com/OpenAgentRule/internal/config"
 	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
+	"github.com/neko233-com/OpenAgentRule/internal/launch"
 	"github.com/neko233-com/OpenAgentRule/internal/templates"
 )
 
@@ -44,7 +45,14 @@ func Targets() []Target {
 
 func Update(project *config.Project, check bool) ([]string, error) {
 	block := templates.AgentsBlock(project)
+	launcherChanges, err := launch.Update(project.ConfigDir, check)
+	if err != nil {
+		return nil, err
+	}
 	var changed []string
+	for _, path := range launcherChanges {
+		changed = append(changed, filepath.Join(config.DirName, filepath.FromSlash(path)))
+	}
 	for _, target := range Targets() {
 		path := filepath.Join(project.Root, filepath.FromSlash(target.Path))
 		originalBytes, err := os.ReadFile(path)

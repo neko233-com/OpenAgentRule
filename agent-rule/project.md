@@ -18,7 +18,7 @@ Services, libraries, APIs, data pipelines, and infrastructure.
 
 ## Continuous development protocol
 
-This repository is developed with OAR on itself. Optimize for speed: modern agents do not need duplicated planning documents for routine work.
+This repository is developed with OAR on itself. Optimize for speed: modern agents do not need duplicated planning documents for routine work. If `oar` is unavailable, use `agent-rule/bin/oar.cmd` on Windows or `./agent-rule/bin/oar` on Unix before attempting a global install.
 
 1. Default to `oar start <id> --capability <name> --scope "<paths>"`. Write tasks and only the requirement delta that changes. Add `--full` (proposal/design) only for cross-module, risky, or genuinely ambiguous work.
 2. Requirement names are merge keys. A short bare requirement is enough; scenarios and MUST/SHALL are review aids, not a paperwork gate.

@@ -1,0 +1,19 @@
+{
+  "id": "project-local-oar-launcher",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "stream": "distribution",
+  "scope": [
+    "internal/launch/**",
+    "internal/sync/**",
+    "internal/cli/**",
+    "internal/templates/**",
+    "scripts/**",
+    "agent-rule/**",
+    "website/**",
+    "README*.md",
+    ".github/workflows/**"
+  ],
+  "created_at": "2026-12-14T16:58:42.5246181Z"
+}
