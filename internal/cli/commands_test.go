@@ -33,8 +33,11 @@ func TestHelpAndUpgradePrintGuidance(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "Usage: oar <command>") || !strings.Contains(out, "oar init") {
 		t.Fatalf("help: %d %s %s", code, out, errOut)
 	}
-	if !strings.Contains(out, "Self-update (out of band") {
-		t.Fatalf("help must describe the out-of-band update path: %s", out)
+	if !strings.Contains(out, "Install and update:") {
+		t.Fatalf("help must describe install and update behavior: %s", out)
+	}
+	if strings.Contains(out, "out of band, no network") {
+		t.Fatalf("help still describes the removed no-network updater: %s", out)
 	}
 	for _, flag := range []string{"--help", "-h", "help"} {
 		code, out, _ := runCLI(t, root, flag)
@@ -42,13 +45,17 @@ func TestHelpAndUpgradePrintGuidance(t *testing.T) {
 			t.Fatalf("%s: %d %s", flag, code, out)
 		}
 	}
-	code, out, errOut = runCLI(t, root, "upgrade")
+	// Keep the explicit upgrade test offline: dev builds only resolve metadata
+	// and report the latest release, without downloading or replacing.
+	t.Setenv("OAR_NO_UPDATE", "1")
+	t.Setenv("OAR_UPDATE_BASE", t.TempDir())
+	code, out, errOut = runCLI(t, root, "bootstrap")
 	if code != 0 {
-		t.Fatalf("upgrade: %d %s %s", code, out, errOut)
+		t.Fatalf("bootstrap: %d %s %s", code, out, errOut)
 	}
-	for _, want := range []string{"releases/latest", "install.ps1", "install.sh", "oar_<version>_<os>_<arch>"} {
+	for _, want := range []string{"install.ps1", "install.sh", "OAR_NO_UPDATE=1"} {
 		if !strings.Contains(out, want) {
-			t.Errorf("upgrade output missing %q:\n%s", want, out)
+			t.Errorf("bootstrap output missing %q:\n%s", want, out)
 		}
 	}
 }

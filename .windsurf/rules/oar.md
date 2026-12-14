@@ -12,6 +12,7 @@ This repository uses OpenAgentRule for specification-driven development. The sam
 3. Write the smallest useful requirement delta. Names are merge keys; scenarios and MUST/SHALL are guidance, not a gate. Keep `stream`, `depends_on`, and `scope` explicit for parallel work, and run `oar graph` before parallel edits.
 4. Claim tasks only when parallel ownership matters. After real verification, run `oar done <change-id>` to validate, complete remaining tasks, and archive in one step; use `oar validate` and `oar archive` separately when review requires checkpoints.
 5. Evidence follows the domain pack: screenshots/videos/renders for visual work, logs/builds for execution proof, audio/model/document where applicable. Never invent verification. Run `oar sync --check` before handoff and preserve content outside the OAR markers.
+6. If `oar` is missing, run `oar bootstrap` from a source build or use the platform installer in the README; install it globally and verify SHA-256. Released binaries check for updates in the background once/day; set OAR_NO_UPDATE=1 in restricted CI/offline environments.
 
 Useful commands:
 

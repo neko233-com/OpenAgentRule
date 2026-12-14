@@ -13,8 +13,8 @@ It is a local, Git-friendly coordination layer—not a hosted agent orchestrator
 ## Why OAR
 
 - **Generic by default**: `oar init` starts on the `generic` pack. Nothing assumes a game engine, a language, a framework, or a hosting provider; switch packs when the evidence rules differ.
-- **Single Go binary** for Windows, macOS, and Linux — 2.72 MB on Windows (1.17 MB as the zip); no npm, Node, Python, runtime package manager, TLS stack, or background updater.
-- **Fast where it matters**: about 30 ms of work per command on top of process start, no daemon, no background process, and no network on any path. Updating is an explicit agent or human action, so a short command never waits on a download.
+- **Single Go binary** for Windows, macOS, and Linux — about 3.8 MB on Windows; no npm, Node, Python, or runtime package manager. HTTPS uses the host's curl/wget/PowerShell, and downloads are SHA-256 verified.
+- **Fast where it matters**: commands do their local work without waiting for the network. On the first normal use of a release, OAR starts a detached background update check (at most once per day); applying a staged binary happens on the next invocation. Disable it with `OAR_NO_UPDATE=1`.
 - **Domain packs, not a fixed engine list**: 15 built-in packs (`generic`, `software`, `web`, `docs`, `game`, `unity`, `godot`, `ue5`, `blender`, `art`, `animation`, `audio`, `film`, `ui`, `qa`) plus project-local JSON packs. Each pack declares its required evidence kinds and guidance.
 - **Divide and conquer**: split work into `stream`s with explicit `scope` boundaries and `depends_on` ordering; `oar graph` finds overlapping file ownership and dependency cycles before agents collide.
 - **Team consistency across agents**: one managed block written to `AGENTS.md` (Codex is the highest-priority integration, and OpenCode reads this file too), `CLAUDE.md`, `CODEBUDDY.md`, `GEMINI.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md`, `.cursor/rules/oar.mdc`, `.trae/rules/oar.md`, `.windsurf/rules/oar.md`, and `.codebuddy/rules/oar.md`. Content outside the markers is preserved; `--check` detects drift.
@@ -170,21 +170,38 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` supplies the expected hashes; it does not make an untrusted checksum file trustworthy. Without Go or a prebuilt binary, the alternative is to vendor the source and build with `CGO_ENABLED=0 go build ./cmd/oar` in a controlled build environment.
 
-### Version and updates
+### Missing `oar`: global bootstrap
 
-`oar` reports its version and nothing else. There is no HTTP client, no TLS stack, no background process, and no update state on disk — the binary is the whole program, which is what keeps it around 2.72 MB instead of 6 MB.
+If an agent or user reaches a project without `oar`, run one platform command. Both installers default to the latest release, select Windows/Linux/macOS × amd64/arm64, verify SHA-256, and install into a stable per-user global directory:
 
-```bash
-oar --version   # oar 0.4.0
-oar upgrade     # prints the out-of-band update commands, touches no network
+```powershell
+# Windows: %LOCALAPPDATA%\Programs\oar, added to the user PATH when possible.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex"
 ```
 
-Deciding whether an update is worth it belongs to the agent or the human, not to a timer inside a CLI:
+```bash
+# Linux/macOS: ~/.local/bin, added to the active shell profile when possible.
+curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh
+```
 
-- **Agent flow:** read `oar --version`, fetch `https://github.com/neko233-com/OpenAgentRule/releases/latest`, and only act when the tag is newer. The release publishes raw per-platform binaries (`oar_v0.4.0_windows_amd64.exe`) next to the archives, so a single download plus `checksums.txt` verification replaces the file; no unzip step.
-- **Human flow:** rerun the installer, or grab the archive from the release page.
+Agents can print these commands with `oar bootstrap` (useful from a source checkout where a locally built binary exists but is not installed). Set `OAR_INSTALL_DIR` to override the location, or `OAR_NO_PATH_UPDATE=1` to leave shell/PATH configuration untouched.
 
-Every release carries `checksums.txt` covering both the archives and the raw binaries, so verification stays possible without a bundled hash library.
+### Version and automatic updates
+
+```bash
+oar --version          # current version
+oar upgrade --check    # explicit check; --json is agent-friendly
+oar upgrade            # download, verify, and replace now
+oar upgrade --force    # reinstall the latest release
+```
+
+On the first normal invocation of a released binary, OAR checks once in the background and at most once every 24 hours afterward. It races direct GitHub and configured proxy routes, caches the fastest usable route, downloads the platform's raw binary, verifies `checksums.txt`, and stages it. The next invocation verifies the staged digest again and swaps the executable when safe. Failures are silent and non-blocking; the current binary keeps working.
+
+- **Controls:** `OAR_NO_UPDATE=1` or `OAR_UPDATE_POLICY=off` disables background checks; `CI` and local `dev` builds also skip them. `OAR_UPDATE_MIRRORS` is a comma-separated route-prefix list, and `off` means direct GitHub only.
+- **State:** cached route, check timestamps, and pending downloads live under the OS user-cache directory (`oar/`). Project files are never modified by an update.
+- **Trust:** proxies only provide availability. SHA-256 verification does not independently authenticate a proxy that also supplies `checksums.txt`; use a trusted checksum channel or signed release verification for high-security environments.
+
+Every release carries `checksums.txt` covering both archives and raw binaries, so manual or agent-driven replacement remains possible.
 
 ## Quick start
 

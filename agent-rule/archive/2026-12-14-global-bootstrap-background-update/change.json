@@ -1,0 +1,18 @@
+{
+  "id": "global-bootstrap-background-update",
+  "capability": "self-update",
+  "profile": "software",
+  "visual": false,
+  "stream": "distribution",
+  "scope": [
+    "internal/update/**",
+    "internal/cli/**",
+    "internal/templates/**",
+    "scripts/**",
+    "website/**",
+    "README*.md",
+    ".github/workflows/**",
+    "agent-rule/**"
+  ],
+  "created_at": "2026-12-14T16:11:29.9773755Z"
+}

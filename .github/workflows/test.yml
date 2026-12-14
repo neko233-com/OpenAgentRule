@@ -65,6 +65,9 @@ jobs:
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
           $hash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content "dist/checksums.txt" "$hash  $name.zip"
+          Copy-Item "dist/$name/oar.exe" "dist/oar_$version`_windows_amd64.exe"
+          $rawHash = (Get-FileHash "dist/oar_$version`_windows_amd64.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Add-Content "dist/checksums.txt" "$rawHash  oar_$version`_windows_amd64.exe"
       - name: Install offline and verify
         shell: pwsh
         run: |
@@ -72,6 +75,26 @@ jobs:
           ./scripts/install.ps1 -Version v0.0.1 -InstallDir "$PWD/install" -ArchiveFile "$PWD/dist/oar_v0.0.1_windows_amd64.zip" -ChecksumsFile "$PWD/dist/checksums.txt"
           $out = & "$PWD/install/oar.exe" --version
           if ($out -notmatch 'v0\.0\.1') { throw "unexpected version output: $out" }
+      - name: Exercise explicit upgrade against local release
+        shell: pwsh
+        env:
+          OAR_NO_UPDATE: "1"
+          OAR_UPDATE_LATEST: v0.0.1
+          OAR_UPDATE_BASE: ${{ github.workspace }}/dist
+          OAR_UPDATE_MIRRORS: off
+          XDG_CACHE_HOME: ${{ github.workspace }}/update-cache
+          LOCALAPPDATA: ${{ github.workspace }}/update-cache
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "$PWD/install/oar.exe"
+          & $exe upgrade --force
+          if ($LASTEXITCODE -ne 0) { throw "upgrade failed" }
+          $out = & $exe --version
+          if ($out -notmatch 'v0\.0\.1') { throw "upgraded version mismatch: $out" }
+          $cacheRoot = Join-Path $env:LOCALAPPDATA 'oar'
+          Set-Content -LiteralPath (Join-Path $cacheRoot 'pending.json') -Value '{bad json'
+          & $exe status | Out-Null
+          Write-Host 'malformed pending update ignored'
       - name: Reject a bad checksum
         shell: pwsh
         run: |

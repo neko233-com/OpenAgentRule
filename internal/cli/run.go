@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -21,11 +22,17 @@ import (
 	"github.com/neko233-com/OpenAgentRule/internal/fsutil"
 	oarSync "github.com/neko233-com/OpenAgentRule/internal/sync"
 	"github.com/neko233-com/OpenAgentRule/internal/templates"
+	"github.com/neko233-com/OpenAgentRule/internal/update"
 )
 
 var version = "dev"
 
 func Run(cwd string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == update.HiddenStageCommand {
+		update.RunStage(displayedVersion())
+		return 0
+	}
+	update.ApplyStaged(displayedVersion(), stderr)
 	if len(args) == 0 {
 		printHelp(stdout)
 		return 0
@@ -39,10 +46,15 @@ func Run(cwd string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "oar %s\n", displayedVersion())
 		return 0
 	}
+	if command != "upgrade" && command != "update" && command != "bootstrap" {
+		update.Begin(update.Options{Version: displayedVersion(), Out: stderr})
+	}
 	var err error
 	switch command {
-	case "upgrade":
+	case "upgrade", "update":
 		err = runUpgrade(rest, stdout)
+	case "bootstrap":
+		err = runBootstrap(rest, stdout)
 	case "init":
 		err = runInit(cwd, rest, stdout)
 	case "propose":
@@ -115,22 +127,42 @@ func displayedVersion() string {
 	return "dev"
 }
 
-// runUpgrade prints the out-of-band update path. oar ships no network client, no
-// TLS stack, and no background process, so the binary stays close to an empty Go
-// program; deciding whether an update is worth it belongs to the agent.
+// runUpgrade checks, downloads, verifies, and replaces this binary explicitly.
 func runUpgrade(args []string, out io.Writer) error {
-	if len(args) > 0 {
-		return fmt.Errorf("usage: oar upgrade")
+	flags := newFlags("upgrade")
+	checkOnly := flags.Bool("check", false, "report whether a newer release exists")
+	force := flags.Bool("force", false, "reinstall the latest release even when versions match")
+	asJSON := flags.Bool("json", false, "machine-readable output for agent-side decisions")
+	if err := parse(flags, args); err != nil {
+		return err
 	}
-	fmt.Fprintf(out, "oar %s\n", displayedVersion())
-	fmt.Fprintln(out, "")
-	fmt.Fprintln(out, "Updates are out of band: compare this version with")
-	fmt.Fprintln(out, "  https://github.com/neko233-com/OpenAgentRule/releases/latest")
-	fmt.Fprintln(out, "")
-	fmt.Fprintln(out, "then install with")
-	fmt.Fprintln(out, `  Windows:  iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex`)
-	fmt.Fprintln(out, `  Unix:     curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh`)
-	fmt.Fprintln(out, `  Agent:    download oar_<version>_<os>_<arch>[.exe] and checksums.txt from the release, verify, replace`)
+	if flags.NArg() != 0 {
+		return fmt.Errorf("usage: oar upgrade [--check] [--json] [--force]")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	return update.Run(ctx, update.Options{
+		Repo:      update.RepoFromEnv(),
+		Mirrors:   update.MirrorsFromEnv(),
+		Version:   displayedVersion(),
+		CheckOnly: *checkOnly,
+		Force:     *force,
+		JSON:      *asJSON,
+		Out:       out,
+	})
+}
+
+// runBootstrap prints the shortest trusted-path install commands for agents
+// that discovered this repository before oar is on PATH.
+func runBootstrap(args []string, out io.Writer) error {
+	if len(args) != 0 {
+		return fmt.Errorf("usage: oar bootstrap")
+	}
+	fmt.Fprintln(out, "If oar is missing, install globally and verify SHA-256:")
+	fmt.Fprintln(out, `  Windows: powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex"`)
+	fmt.Fprintln(out, `  Unix:    curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh`)
+	fmt.Fprintln(out, "The installers resolve the latest release, select windows/linux/darwin + amd64/arm64, and add the per-user install directory to PATH when possible.")
+	fmt.Fprintln(out, "After installation, first normal use checks in the background once per day. Disable with OAR_NO_UPDATE=1 or OAR_UPDATE_POLICY=off.")
 	return nil
 }
 
@@ -1377,9 +1409,12 @@ Parallel agents:
   context <id> [--agent <name>] [--task <id>]
   workflow <id> --type team,loop
 
-Self-update (out of band, no network in this binary):
-  upgrade                                Print release URL, installers, and the
-                                         raw binary asset an agent can replace
+Install and update:
+  bootstrap                              Print global install one-liners for a missing oar
+  upgrade [--check] [--json] [--force]   Verify and replace this binary
+  update                                 Alias for upgrade
+                                         First normal use checks in background once/day;
+                                         OAR_NO_UPDATE=1 or OAR_UPDATE_POLICY=off disables it
 
 Get started:
   cd your-project

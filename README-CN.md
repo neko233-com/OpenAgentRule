@@ -13,8 +13,8 @@ OpenAgentRule（`oar`）是一个通用的规范驱动开发 CLI。它为任意�
 ## 为何选择 OAR
 
 - **默认通用**：`oar init` 从 `generic` 域包开始。它不假设游戏引擎、语言、框架或托管平台；证据规则不同时再切换域包。
-- **单个 Go 二进制**，覆盖 Windows、macOS、Linux——Windows 上 2.72 MB（zip 包 1.17 MB）；不需要 npm、Node、Python、运行时包管理器、TLS 栈或后台更新器。
-- **该快的地方快**：每条命令在进程启动之外约 30 ms 完成，无守护进程、无后台进程、任何路径都不联网。更新是 agent 或人的显式动作，短命令永远不会等下载。
+- **单个 Go 二进制**，覆盖 Windows、macOS、Linux——Windows 约 3.8 MB；不需要 npm、Node、Python 或运行时包管理器。HTTPS 复用系统 curl/wget/PowerShell，下载后进行 SHA-256 校验。
+- **该快的地方快**：命令的本地工作不等待网络。发布版首次正常使用后会启动分离的后台更新检查（每天最多一次）；已暂存的新版本在下次调用时应用。设置 `OAR_NO_UPDATE=1` 可关闭。
 - **域包而非固定引擎列表**：15 个内置域包（`generic`、`software`、`web`、`docs`、`game`、`unity`、`godot`、`ue5`、`blender`、`art`、`animation`、`audio`、`film`、`ui`、`qa`），另支持项目本地 JSON 域包。每个域包声明所需证据类型与指引。
 - **分而治之**：用 `stream` 拆分工作，用 `scope` 声明边界，用 `depends_on` 排序；`oar graph` 在 agent 冲突之前就找出重叠的文件归属和依赖环。
 - **跨 agent 的团队一致性**：同一段受管区块写入 `AGENTS.md`（Codex 是最高优先级集成，OpenCode 也读这个文件）、`CLAUDE.md`、`CODEBUDDY.md`、`GEMINI.md`、`CONVENTIONS.md`、`.github/copilot-instructions.md`、`.cursor/rules/oar.mdc`、`.trae/rules/oar.md`、`.windsurf/rules/oar.md`、`.codebuddy/rules/oar.md`。标记之外的内容保持原样；`--check` 检测漂移。
@@ -170,21 +170,38 @@ sh install-oar.sh
 
 `OAR_CHECKSUMS_FILE` 只是提供预期哈希；它不会让一份不可信的校验和文件变得可信。既没有 Go 也没有预编译二进制时，替代方案是把源码引入受控构建环境，用 `CGO_ENABLED=0 go build ./cmd/oar` 自行构建。
 
-### 版本与更新
+### 缺少 `oar` 时：全局引导安装
 
-`oar` 只报告版本，别的什么都不做。没有 HTTP 客户端、没有 TLS 栈、没有后台进程、磁盘上没有更新状态——二进制就是整个程序，这也是它只有约 2.72 MB 而不是 6 MB 的原因。
+Agent 或用户在项目中发现没有 `oar` 时，按平台执行一条命令。安装脚本默认解析最新 release，自动选择 Windows/Linux/macOS × amd64/arm64，校验 SHA-256，并安装到稳定的用户级全局目录：
 
-```bash
-oar --version   # oar 0.4.0
-oar upgrade     # 打印带外更新命令，不触碰网络
+```powershell
+# Windows：%LOCALAPPDATA%\Programs\oar，并尽可能加入用户 PATH。
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex"
 ```
 
-判断一次更新是否值得，属于 agent 或人，而不属于 CLI 里的定时器：
+```bash
+# Linux/macOS：~/.local/bin，并尽可能写入当前 shell 配置。
+curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh
+```
 
-- **Agent 流程**：读取 `oar --version`，拉取 `https://github.com/neko233-com/OpenAgentRule/releases/latest`，只有当 tag 更新时才行动。Release 在归档之外同时发布各平台裸二进制（`oar_v0.4.0_windows_amd64.exe`），因此一次下载加 `checksums.txt` 校验即可替换文件，无需解压。
-- **人工流程**：重跑安装脚本，或从 release 页面下载归档。
+Agent 也可以执行 `oar bootstrap` 输出这些命令。`OAR_INSTALL_DIR` 可修改安装位置；`OAR_NO_PATH_UPDATE=1` 可禁止修改 PATH 或 shell 配置。
 
-每次 release 都带 `checksums.txt`，同时覆盖归档与裸二进制，因此无需内置哈希库也能完成校验。
+### 版本与自动更新
+
+```bash
+oar --version          # 当前版本
+oar upgrade --check    # 显式检查；--json 便于 agent 判断
+oar upgrade            # 立即下载、校验并替换
+oar upgrade --force    # 强制重装最新 release
+```
+
+发布版首次正常调用后会在后台检查一次，此后最多每 24 小时一次。它会并发探测 GitHub 直连与配置的代理路线，缓存最快可用路线，下载当前平台的裸二进制并校验 `checksums.txt` 后暂存；下次调用再次校验暂存摘要并安全替换。失败不会阻塞当前命令，旧版本继续工作。
+
+- **开关**：`OAR_NO_UPDATE=1` 或 `OAR_UPDATE_POLICY=off` 关闭后台检查；`CI` 与本地 `dev` 构建也会跳过。`OAR_UPDATE_MIRRORS` 是逗号分隔的路线前缀列表，`off` 表示只走 GitHub 直连。
+- **状态**：路线缓存、检查时间与待安装文件位于系统用户缓存目录的 `oar/` 下；更新不会修改项目文件。
+- **信任边界**：代理只解决可达性。若代理同时提供二进制与 `checksums.txt`，SHA-256 并不构成独立身份认证；高安全环境应通过可信渠道获取校验和，或验证签名 release。
+
+每次 release 的 `checksums.txt` 同时覆盖归档与裸二进制，仍可手动或由 agent 替换。
 
 ## 快速开始
 

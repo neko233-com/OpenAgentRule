@@ -63,16 +63,23 @@
     <section class="doc-section" id="installation">
       <h2 data-en="Installation and China network options">安装与国内网络加速</h2>
       <p data-en="OAR is a single Go binary with no runtime package-manager dependency. Release builds use CGO_ENABLED=0. Verified author environment: Go 1.27.4 on Windows amd64.">OAR 是单个 Go 二进制，运行时不依赖任何包管理器。Release 构建使用 `CGO_ENABLED=0`；作者验证环境为 Windows amd64 + Go 1.27.4。</p>
-      <h3 data-en="Windows PowerShell">Windows PowerShell</h3>
+      <h3 data-en="One-command global bootstrap (no oar yet)">缺少 oar 时：一条命令全局安装</h3>
+      <pre><code># Windows: latest release + user PATH
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 | iex"
+
+# Linux/macOS: latest release + shell profile PATH
+curl -fsSL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh | sh</code></pre>
+      <p data-en="Both scripts resolve the latest tag, choose windows/linux/darwin and amd64/arm64, verify SHA-256, and install globally for the user. Use OAR_INSTALL_DIR to override the directory or OAR_NO_PATH_UPDATE=1 to skip PATH edits. From a source checkout, `oar bootstrap` prints these commands.">脚本会解析最新 tag，自动选择 windows/linux/darwin 与 amd64/arm64，校验 SHA-256，并安装到用户级全局目录。`OAR_INSTALL_DIR` 可改目录，`OAR_NO_PATH_UPDATE=1` 可跳过 PATH 修改；在源码构建的 oar 上可执行 `oar bootstrap` 查看这些命令。</p>
+      <h3 data-en="Windows PowerShell (inspect first)">Windows PowerShell（先审阅）</h3>
       <pre><code># Download the current main script, inspect it, then run:
 Invoke-WebRequest -UseBasicParsing `
   https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.ps1 `
   -OutFile .\install-oar.ps1
 notepad .\install-oar.ps1
-.\install-oar.ps1 -Version v0.3.0
+.\install-oar.ps1 -Version latest
 oar --version</code></pre>
       <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/blob/main/scripts/install.ps1" target="_blank" rel="noreferrer" data-en="Inspect install.ps1 on GitHub →">在 GitHub 查看 install.ps1 →</a></p>
-      <p data-en="The default destination is `%LOCALAPPDATA%\Programs\oar`. The script does not change execution policy or user PATH. If your organization blocks unsigned scripts, manually download the archive instead of weakening policy.">默认安装到 `%LOCALAPPDATA%\Programs\oar`，不会修改执行策略或用户 PATH。若组织禁止未签名脚本，请手动下载并解压，不要为安装而全局放宽执行策略。</p>
+      <p data-en="The default destination is `%LOCALAPPDATA%\Programs\oar`. The script does not change execution policy; it adds the directory to the user PATH unless `-NoPathUpdate` or `OAR_NO_PATH_UPDATE=1` is set. If your organization blocks unsigned scripts, manually download the archive instead of weakening policy.">默认安装到 `%LOCALAPPDATA%\Programs\oar`，不会修改执行策略；除非设置 `-NoPathUpdate` 或 `OAR_NO_PATH_UPDATE=1`，否则会把目录加入用户 PATH。若组织禁止未签名脚本，请手动下载并解压，不要为安装而全局放宽执行策略。</p>
       <h3 data-en="Linux / macOS">Linux / macOS</h3>
       <pre><code># Download the current main script, inspect it, then:
 curl -fL https://raw.githubusercontent.com/neko233-com/OpenAgentRule/main/scripts/install.sh -o install-oar.sh
@@ -80,7 +87,7 @@ less install-oar.sh
 sh install-oar.sh
 oar --version</code></pre>
       <p><a class="text-link" href="https://github.com/neko233-com/OpenAgentRule/blob/main/scripts/install.sh" target="_blank" rel="noreferrer" data-en="Inspect install.sh on GitHub →">在 GitHub 查看 install.sh →</a></p>
-      <p data-en="The default destination is `~/.local/bin`; set `OAR_INSTALL_DIR` to override it. Both installers verify SHA-256 before copying the binary and refuse to install on mismatch.">默认安装到 `~/.local/bin`，可通过 `OAR_INSTALL_DIR` 修改。两个安装脚本都会在复制二进制前校验 SHA-256，不匹配则拒绝安装。</p>
+      <p data-en="The default destination is `~/.local/bin`; set `OAR_INSTALL_DIR` to override it. By default the installer also adds it to the detected shell profile unless `OAR_NO_PATH_UPDATE=1`. Both installers verify SHA-256 before copying and refuse mismatches, and try direct GitHub plus configured public proxies when available.">默认安装到 `~/.local/bin`，可通过 `OAR_INSTALL_DIR` 修改；默认也会把它写入检测到的 shell 配置，设置 `OAR_NO_PATH_UPDATE=1` 可跳过。两个安装脚本都会在复制前校验 SHA-256，不匹配则拒绝；下载时会依次尝试 GitHub 直连与配置的公共代理。</p>
       <h3 data-en="Go install and goproxy.cn">Go 安装与 goproxy.cn</h3>
       <pre><code>go install github.com/neko233-com/OpenAgentRule/cmd/oar@latest
 
@@ -112,10 +119,10 @@ OAR_CHECKSUMS_FILE=/path/to/trusted/checksums.txt \
   sh install-oar.sh</code></pre>
           <pre><code># PowerShell accelerated prefix
 $env:OAR_GITHUB_PREFIX = 'https://gh-proxy.com/'
-.\install-oar.ps1 -Version v0.3.0
+.\install-oar.ps1 -Version latest
 
 # Fully offline PowerShell
-.\install-oar.ps1 -Version v0.3.0 `
+.\install-oar.ps1 -Version latest `
   -ArchiveFile C:\path\to\oar_v0.3.0_windows_amd64.zip `
   -ChecksumsFile C:\path\to\trusted\checksums.txt</code></pre>
           <p data-en="`OAR_RELEASE_BASE_URL` replaces the complete release download base URL. `OAR_ARCHIVE_FILE` and `-ArchiveFile` use a local archive. `OAR_CHECKSUMS_FILE` and `-ChecksumsFile` use a local expected-hash file. If a proxy fails, switch deliberately to official, internal or offline media rather than blindly trying many services.">`OAR_RELEASE_BASE_URL` 直接替换完整的 Release 下载目录；`OAR_ARCHIVE_FILE` / `-ArchiveFile` 使用本地压缩包；`OAR_CHECKSUMS_FILE` / `-ChecksumsFile` 使用本地预期哈希文件。加速地址失败时，应有明确地切换到官方、企业制品库或离线介质，而不是盲目轮换大量服务。</p>
@@ -449,6 +456,8 @@ oar doctor         # combined drift + dependency + recovery diagnosis</code></pr
         <tr><td><code>oar sync [--check]</code></td><td data-en="Update or verify every agent entry file.">更新或检查全部 Agent 入口文件。</td></tr>
         <tr><td><code>oar history [--limit N]</code> / <code>oar recover</code></td><td data-en="Replay pending history; finish or roll back interrupted archives.">补写待处理历史；完成或回滚中断归档。</td></tr>
         <tr><td><code>oar doctor [--json] [--strict]</code></td><td data-en="Diagnose drift, dependency problems, pending history and interrupted archives.">诊断漂移、依赖问题、待处理历史与中断归档。</td></tr>
+        <tr><td><code>oar bootstrap</code></td><td data-en="Print global one-command installers for a missing oar.">输出缺少 oar 时的全平台全局一键安装命令。</td></tr>
+        <tr><td><code>oar upgrade [--check] [--json] [--force]</code></td><td data-en="Check, download, verify and replace the binary; first normal use also checks in the background daily. Set OAR_NO_UPDATE=1 to disable.">检查、下载、校验并替换二进制；首次正常使用后每天后台检查一次。`OAR_NO_UPDATE=1` 可关闭。</td></tr>
         <tr><td><code>oar show &lt;id&gt;</code></td><td data-en="Print proposal/design when present and tasks.">输出存在的提案、设计与任务。</td></tr>
       </tbody></table></div>
       <p data-en="Flags may appear before or after positional arguments. Run `oar help` for the local command list.">选项可放在位置参数之前或之后。运行 `oar help` 可查看本地命令列表。</p>

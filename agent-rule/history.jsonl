@@ -51,3 +51,5 @@
 {"id":"e82bc3743ab802d3a4d77b1a281b391a","time":"2026-12-08T03:44:15.5122869Z","action":"completed-task","change":"test-and-docs-hardening","agent":"agent","details":"1.1"}
 {"id":"0cb611cf224cffbacb3bdc2ace1aadad","time":"2026-12-08T03:44:15.6642534Z","action":"completed-task","change":"test-and-docs-hardening","agent":"agent","details":"2.1"}
 {"id":"c848a12499f9b306f48c967f00d17a97","time":"2026-12-08T03:44:15.832388Z","action":"archived","change":"test-and-docs-hardening","agent":"agent","details":"2026-12-08-test-and-docs-hardening"}
+{"id":"99ad7080c170b018f8190ae0ef0a96d3","time":"2026-12-14T16:11:29.9986345Z","action":"proposed","change":"global-bootstrap-background-update","details":"self-update"}
+{"id":"55b1e11b87636c0378a24391ca748547","time":"2026-12-14T16:28:23.7073251Z","action":"archived","change":"global-bootstrap-background-update","agent":"dogfood","details":"2026-12-14-global-bootstrap-background-update"}
