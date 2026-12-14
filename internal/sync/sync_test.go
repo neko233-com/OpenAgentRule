@@ -29,6 +29,9 @@ func TestUpdateWritesEveryAgentEntryAndDetectsDrift(t *testing.T) {
 		if !strings.Contains(text, "<!-- OAR:BEGIN") || !strings.Contains(text, "<!-- OAR:END -->") {
 			t.Fatalf("%s is missing the managed block", target.Path)
 		}
+		if !strings.Contains(text, "scripts/install.ps1") || !strings.Contains(text, "scripts/install.sh") {
+			t.Fatalf("%s does not contain no-oar bootstrap commands", target.Path)
+		}
 		if target.Name == "codex-opencode" {
 			if !strings.Contains(text, "Codex") || !strings.Contains(text, "OpenCode") || !strings.Contains(text, "oar graph") {
 				t.Fatalf("AGENTS.md does not describe the shared agent contract:\n%s", text)

@@ -60,3 +60,6 @@
 {"id":"72240d722109ba593bafde317258c55a","time":"2026-12-14T16:35:10.4573767Z","action":"archived","change":"fix-bootstrap-test-assertion","agent":"dogfood","details":"2026-12-14-fix-bootstrap-test-assertion"}
 {"id":"a090a9daf6de8f9109ac87b55929cb85","time":"2026-12-14T16:38:27.600926Z","action":"proposed","change":"fix-route-test-race","details":"self-update"}
 {"id":"c4b4787be496da6708f01f3576b9ae26","time":"2026-12-14T16:38:27.7228617Z","action":"archived","change":"fix-route-test-race","agent":"dogfood","details":"2026-12-14-fix-route-test-race"}
+{"id":"a0ffdba9ea25a2eab8dc5f8e58ae5549","time":"2026-12-14T16:44:27.9830463Z","action":"proposed","change":"agent-self-bootstrap","details":"self-update"}
+{"id":"a9b73eaab0d0e2a8912ef0f9cc205c30","time":"2026-12-14T16:46:34.4175145Z","action":"completed-task","change":"agent-self-bootstrap","agent":"dogfood","details":"2.2"}
+{"id":"00a3facf85dbc3cf5a53fc99062d22f4","time":"2026-12-14T16:46:34.4575936Z","action":"archived","change":"agent-self-bootstrap","agent":"dogfood","details":"2026-12-14-agent-self-bootstrap"}
